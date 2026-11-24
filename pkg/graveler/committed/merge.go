@@ -340,7 +340,7 @@ func (m *merger) handleBothKeys(sourceValue *graveler.ValueRecord, destValue *gr
 			return err
 		}
 		if !bytes.Equal(sourceValue.Identity, destValue.Identity) {
-			if baseValue != nil {
+			if baseValue != nil && bytes.Equal(baseValue.Key, destValue.Key) {
 				switch {
 				case bytes.Equal(sourceValue.Identity, baseValue.Identity):
 					err = m.writeRecord(destValue)

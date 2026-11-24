@@ -1787,6 +1787,122 @@ func TestMergeStrategies(t *testing.T) {
 				},
 			},
 		},
+		//   M      merge source into dest: conflict on a
+		//   |\
+		//   D S    dest adds a = v2, source adds a = v1
+		//   |/
+		//   B      b = v1
+		"source and dest add same entry - later base entry has source identity": {
+			baseRange: newTestMetaRange([]testRange{{
+				rng:     committed.Range{ID: "base:b-b", MinKey: committed.Key("b"), MaxKey: committed.Key("b"), Count: 1, EstimatedSize: 1234},
+				records: []testValueRecord{{key: "b", identity: "v1"}},
+			}}),
+			sourceRange: newTestMetaRange([]testRange{{
+				rng:     committed.Range{ID: "source:a-b", MinKey: committed.Key("a"), MaxKey: committed.Key("b"), Count: 2, EstimatedSize: 1234},
+				records: []testValueRecord{{key: "a", identity: "v1"}, {key: "b", identity: "v1"}},
+			}}),
+			destRange: newTestMetaRange([]testRange{{
+				rng:     committed.Range{ID: "dest:a-b", MinKey: committed.Key("a"), MaxKey: committed.Key("b"), Count: 2, EstimatedSize: 1234},
+				records: []testValueRecord{{key: "a", identity: "v2"}, {key: "b", identity: "v1"}},
+			}}),
+			expectedResult: []testRunResult{
+				{
+					mergeStrategies: []graveler.MergeStrategy{graveler.MergeStrategyNone},
+					expectedActions: []writeAction{},
+					expectedErr:     graveler.ErrConflictFound,
+				},
+				{
+					mergeStrategies: []graveler.MergeStrategy{graveler.MergeStrategyDest},
+					expectedActions: []writeAction{
+						{
+							action:   actionTypeWriteRecord,
+							key:      "a",
+							identity: "v2",
+						},
+						{
+							action:   actionTypeWriteRecord,
+							key:      "b",
+							identity: "v1",
+						},
+					},
+					expectedErr: nil,
+				},
+				{
+					mergeStrategies: []graveler.MergeStrategy{graveler.MergeStrategySrc},
+					expectedActions: []writeAction{
+						{
+							action:   actionTypeWriteRecord,
+							key:      "a",
+							identity: "v1",
+						},
+						{
+							action:   actionTypeWriteRecord,
+							key:      "b",
+							identity: "v1",
+						},
+					},
+					expectedErr: nil,
+				},
+			},
+		},
+		//   M      merge source into dest: conflict on a
+		//   |\
+		//   D S    dest adds a = v1, source adds a = v2
+		//   |/
+		//   B      b = v1
+		"source and dest add same entry - later base entry has dest identity": {
+			baseRange: newTestMetaRange([]testRange{{
+				rng:     committed.Range{ID: "base:b-b", MinKey: committed.Key("b"), MaxKey: committed.Key("b"), Count: 1, EstimatedSize: 1234},
+				records: []testValueRecord{{key: "b", identity: "v1"}},
+			}}),
+			sourceRange: newTestMetaRange([]testRange{{
+				rng:     committed.Range{ID: "source:a-b", MinKey: committed.Key("a"), MaxKey: committed.Key("b"), Count: 2, EstimatedSize: 1234},
+				records: []testValueRecord{{key: "a", identity: "v2"}, {key: "b", identity: "v1"}},
+			}}),
+			destRange: newTestMetaRange([]testRange{{
+				rng:     committed.Range{ID: "dest:a-b", MinKey: committed.Key("a"), MaxKey: committed.Key("b"), Count: 2, EstimatedSize: 1234},
+				records: []testValueRecord{{key: "a", identity: "v1"}, {key: "b", identity: "v1"}},
+			}}),
+			expectedResult: []testRunResult{
+				{
+					mergeStrategies: []graveler.MergeStrategy{graveler.MergeStrategyNone},
+					expectedActions: []writeAction{},
+					expectedErr:     graveler.ErrConflictFound,
+				},
+				{
+					mergeStrategies: []graveler.MergeStrategy{graveler.MergeStrategyDest},
+					expectedActions: []writeAction{
+						{
+							action:   actionTypeWriteRecord,
+							key:      "a",
+							identity: "v1",
+						},
+						{
+							action:   actionTypeWriteRecord,
+							key:      "b",
+							identity: "v1",
+						},
+					},
+					expectedErr: nil,
+				},
+				{
+					mergeStrategies: []graveler.MergeStrategy{graveler.MergeStrategySrc},
+					expectedActions: []writeAction{
+						{
+							action:   actionTypeWriteRecord,
+							key:      "a",
+							identity: "v2",
+						},
+						{
+							action:   actionTypeWriteRecord,
+							key:      "b",
+							identity: "v1",
+						},
+					},
+					expectedErr: nil,
+				},
+			},
+		},
 	}
 
 	runMergeTests(tests, t)
