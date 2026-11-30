@@ -106,6 +106,30 @@ def test_branch_commit(monkeypatch):
         assert res.id == commit_id
 
 
+def test_branch_commit_keyword_arguments(monkeypatch):
+    branch = get_test_branch()
+    request_timeouts = []
+    with monkeypatch.context():
+        def monkey_call_api(_self, *_, **kwargs):
+            request_timeouts.append(kwargs["_request_timeout"])
+            return lakefs_sdk.Commit(
+                id="1234",
+                parents=[""],
+                committer="Committer",
+                message="msg",
+                creation_date=0,
+                meta_range_id="",
+            )
+
+        monkeypatch.setattr(lakefs_sdk.ApiClient, "call_api", monkey_call_api)
+        branch.commit("msg", _request_timeout=5)
+        assert request_timeouts == [5]
+
+        with expect_exception_context(lakefs_sdk.exceptions.ApiTypeError):
+            branch.commit("msg", allow_emtpy=True)
+        assert request_timeouts == [5]
+
+
 def test_branch_delete(monkeypatch):
     branch = get_test_branch()
     with monkeypatch.context():

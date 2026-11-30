@@ -167,7 +167,9 @@ class Reference(_BaseLakeFSObject):
 
         :param destination_branch: The merge destination (either ID or branch object)
         :param kwargs: Merge parameters (fields of ``lakefs_sdk.Merge`` such as ``message`` or ``allow_empty``),
-            and additional Keyword Arguments to send to the server (such as ``_request_timeout``)
+            and additional Keyword Arguments to send to the server (such as ``_request_timeout``).
+            A request that exceeds ``_request_timeout`` raises ``urllib3.exceptions.ReadTimeoutError``,
+            which is not a ``LakeFSException``
         :return: The reference id of the merge commit
         :raise NotFoundException: if reference by this id does not exist, or branch doesn't exist
         :raise NotAuthorizedException: if user is not authorized to perform this operation
@@ -215,6 +217,7 @@ def generate_listing(func, *args, max_amount: Optional[int] = None, **kwargs):
             kwargs["after"] = page.pagination.next_offset
             for res in page.results:
                 yield res
+
                 if max_amount is not None:
                     max_amount -= 1
                     if max_amount <= 0:

@@ -6,7 +6,15 @@
 
 - Send request options such as `_request_timeout` from `Branch.create`,
   `Branch.commit` and `Reference.merge_into` to the server instead of
-  dropping them
+  dropping them (#10622)
+
+:warning: Breaking changes:
+
+- `Branch.create`, `Branch.commit` and `Reference.merge_into` raise
+  `lakefs_sdk.exceptions.ApiTypeError` for a keyword argument that is
+  neither a field of the request body nor a request option, for example
+  `branch.commit("msg", allow_emtpy=True)`.  They used to ignore it
+  (#10622)
 
 ## v0.17.0
 
