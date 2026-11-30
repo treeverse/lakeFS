@@ -1252,6 +1252,64 @@ func Test_merge(t *testing.T) {
 				expectedErr:     graveler.ErrNoChanges,
 			}},
 		},
+		//   M      merge source into dest: k2 is kept
+		//   |\
+		//   D S    dest deletes k3, source adds k2 with the identity of k3
+		//   |/
+		//   B      k1, k3
+		"source added key with identity of later base key that dest removed": {
+			baseRange: newTestMetaRange([]testRange{
+				{rng: committed.Range{ID: "base:k1-k3", MinKey: committed.Key("k1"), MaxKey: committed.Key("k3"), Count: 2, EstimatedSize: 1234}, records: []testValueRecord{
+					{"k1", "base:k1"}, {"k3", "base:k3"},
+				}},
+			}),
+			sourceRange: newTestMetaRange([]testRange{
+				{rng: committed.Range{ID: "source:k1-k3", MinKey: committed.Key("k1"), MaxKey: committed.Key("k3"), Count: 3, EstimatedSize: 1234}, records: []testValueRecord{
+					{"k1", "base:k1"}, {"k2", "base:k3"}, {"k3", "base:k3"},
+				}},
+			}),
+			destRange: newTestMetaRange([]testRange{
+				{rng: committed.Range{ID: "dest:k1-k1", MinKey: committed.Key("k1"), MaxKey: committed.Key("k1"), Count: 1, EstimatedSize: 1234}, records: []testValueRecord{
+					{"k1", "base:k1"},
+				}},
+			}),
+			expectedResult: []testRunResult{{
+				mergeStrategies: []graveler.MergeStrategy{graveler.MergeStrategyNone, graveler.MergeStrategyDest, graveler.MergeStrategySrc},
+				expectedActions: []writeAction{
+					{action: actionTypeWriteRecord, key: "k1", identity: "base:k1"},
+					{action: actionTypeWriteRecord, key: "k2", identity: "base:k3"},
+				},
+			}},
+		},
+		//   M      merge source into dest: k2 is kept
+		//   |\
+		//   D S    dest adds k2 with the identity of k3, source deletes k3
+		//   |/
+		//   B      k1, k3
+		"dest added key with identity of later base key that source removed": {
+			baseRange: newTestMetaRange([]testRange{
+				{rng: committed.Range{ID: "base:k1-k3", MinKey: committed.Key("k1"), MaxKey: committed.Key("k3"), Count: 2, EstimatedSize: 1234}, records: []testValueRecord{
+					{"k1", "base:k1"}, {"k3", "base:k3"},
+				}},
+			}),
+			sourceRange: newTestMetaRange([]testRange{
+				{rng: committed.Range{ID: "source:k1-k1", MinKey: committed.Key("k1"), MaxKey: committed.Key("k1"), Count: 1, EstimatedSize: 1234}, records: []testValueRecord{
+					{"k1", "base:k1"},
+				}},
+			}),
+			destRange: newTestMetaRange([]testRange{
+				{rng: committed.Range{ID: "dest:k1-k3", MinKey: committed.Key("k1"), MaxKey: committed.Key("k3"), Count: 3, EstimatedSize: 1234}, records: []testValueRecord{
+					{"k1", "base:k1"}, {"k2", "base:k3"}, {"k3", "base:k3"},
+				}},
+			}),
+			expectedResult: []testRunResult{{
+				mergeStrategies: []graveler.MergeStrategy{graveler.MergeStrategyNone, graveler.MergeStrategyDest, graveler.MergeStrategySrc},
+				expectedActions: []writeAction{
+					{action: actionTypeWriteRecord, key: "k1", identity: "base:k1"},
+					{action: actionTypeWriteRecord, key: "k2", identity: "base:k3"},
+				},
+			}},
+		},
 	}
 
 	runMergeTests(tests, t)
@@ -1723,6 +1781,122 @@ func TestMergeStrategies(t *testing.T) {
 							action:   actionTypeWriteRecord,
 							key:      "c",
 							identity: "c",
+						},
+					},
+					expectedErr: nil,
+				},
+			},
+		},
+		//   M      merge source into dest: conflict on a
+		//   |\
+		//   D S    dest adds a = v2, source adds a = v1
+		//   |/
+		//   B      b = v1
+		"source and dest add same entry - later base entry has source identity": {
+			baseRange: newTestMetaRange([]testRange{{
+				rng:     committed.Range{ID: "base:b-b", MinKey: committed.Key("b"), MaxKey: committed.Key("b"), Count: 1, EstimatedSize: 1234},
+				records: []testValueRecord{{key: "b", identity: "v1"}},
+			}}),
+			sourceRange: newTestMetaRange([]testRange{{
+				rng:     committed.Range{ID: "source:a-b", MinKey: committed.Key("a"), MaxKey: committed.Key("b"), Count: 2, EstimatedSize: 1234},
+				records: []testValueRecord{{key: "a", identity: "v1"}, {key: "b", identity: "v1"}},
+			}}),
+			destRange: newTestMetaRange([]testRange{{
+				rng:     committed.Range{ID: "dest:a-b", MinKey: committed.Key("a"), MaxKey: committed.Key("b"), Count: 2, EstimatedSize: 1234},
+				records: []testValueRecord{{key: "a", identity: "v2"}, {key: "b", identity: "v1"}},
+			}}),
+			expectedResult: []testRunResult{
+				{
+					mergeStrategies: []graveler.MergeStrategy{graveler.MergeStrategyNone},
+					expectedActions: []writeAction{},
+					expectedErr:     graveler.ErrConflictFound,
+				},
+				{
+					mergeStrategies: []graveler.MergeStrategy{graveler.MergeStrategyDest},
+					expectedActions: []writeAction{
+						{
+							action:   actionTypeWriteRecord,
+							key:      "a",
+							identity: "v2",
+						},
+						{
+							action:   actionTypeWriteRecord,
+							key:      "b",
+							identity: "v1",
+						},
+					},
+					expectedErr: nil,
+				},
+				{
+					mergeStrategies: []graveler.MergeStrategy{graveler.MergeStrategySrc},
+					expectedActions: []writeAction{
+						{
+							action:   actionTypeWriteRecord,
+							key:      "a",
+							identity: "v1",
+						},
+						{
+							action:   actionTypeWriteRecord,
+							key:      "b",
+							identity: "v1",
+						},
+					},
+					expectedErr: nil,
+				},
+			},
+		},
+		//   M      merge source into dest: conflict on a
+		//   |\
+		//   D S    dest adds a = v1, source adds a = v2
+		//   |/
+		//   B      b = v1
+		"source and dest add same entry - later base entry has dest identity": {
+			baseRange: newTestMetaRange([]testRange{{
+				rng:     committed.Range{ID: "base:b-b", MinKey: committed.Key("b"), MaxKey: committed.Key("b"), Count: 1, EstimatedSize: 1234},
+				records: []testValueRecord{{key: "b", identity: "v1"}},
+			}}),
+			sourceRange: newTestMetaRange([]testRange{{
+				rng:     committed.Range{ID: "source:a-b", MinKey: committed.Key("a"), MaxKey: committed.Key("b"), Count: 2, EstimatedSize: 1234},
+				records: []testValueRecord{{key: "a", identity: "v2"}, {key: "b", identity: "v1"}},
+			}}),
+			destRange: newTestMetaRange([]testRange{{
+				rng:     committed.Range{ID: "dest:a-b", MinKey: committed.Key("a"), MaxKey: committed.Key("b"), Count: 2, EstimatedSize: 1234},
+				records: []testValueRecord{{key: "a", identity: "v1"}, {key: "b", identity: "v1"}},
+			}}),
+			expectedResult: []testRunResult{
+				{
+					mergeStrategies: []graveler.MergeStrategy{graveler.MergeStrategyNone},
+					expectedActions: []writeAction{},
+					expectedErr:     graveler.ErrConflictFound,
+				},
+				{
+					mergeStrategies: []graveler.MergeStrategy{graveler.MergeStrategyDest},
+					expectedActions: []writeAction{
+						{
+							action:   actionTypeWriteRecord,
+							key:      "a",
+							identity: "v1",
+						},
+						{
+							action:   actionTypeWriteRecord,
+							key:      "b",
+							identity: "v1",
+						},
+					},
+					expectedErr: nil,
+				},
+				{
+					mergeStrategies: []graveler.MergeStrategy{graveler.MergeStrategySrc},
+					expectedActions: []writeAction{
+						{
+							action:   actionTypeWriteRecord,
+							key:      "a",
+							identity: "v2",
+						},
+						{
+							action:   actionTypeWriteRecord,
+							key:      "b",
+							identity: "v1",
 						},
 					},
 					expectedErr: nil,

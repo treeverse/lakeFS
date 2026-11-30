@@ -194,7 +194,7 @@ func (m *merger) handleAll(iter Iterator, strategyToInclude graveler.MergeStrate
 			if err != nil {
 				return fmt.Errorf("base value GE: %w", err)
 			}
-			if baseValue == nil || !bytes.Equal(baseValue.Identity, iterValue.Identity) {
+			if baseValue == nil || !bytes.Equal(baseValue.Identity, iterValue.Identity) || !bytes.Equal(baseValue.Key, iterValue.Key) {
 				shouldWriteRecord := true
 				if baseValue != nil && bytes.Equal(baseValue.Key, iterValue.Key) { // deleted by one changed by iter
 					if m.strategy == graveler.MergeStrategyNone { // conflict is only reported if no strategy is selected
@@ -340,7 +340,7 @@ func (m *merger) handleBothKeys(sourceValue *graveler.ValueRecord, destValue *gr
 			return err
 		}
 		if !bytes.Equal(sourceValue.Identity, destValue.Identity) {
-			if baseValue != nil {
+			if baseValue != nil && bytes.Equal(baseValue.Key, destValue.Key) {
 				switch {
 				case bytes.Equal(sourceValue.Identity, baseValue.Identity):
 					err = m.writeRecord(destValue)
