@@ -18,7 +18,7 @@ from lakefs.exceptions import (
     ConflictException,
     LakeFSException,
 )
-from lakefs.reference import Reference, generate_listing
+from lakefs.reference import Reference, generate_listing, split_body_kwargs
 
 
 class Repository(_BaseLakeFSObject):
@@ -49,17 +49,18 @@ class Repository(_BaseLakeFSObject):
         :param include_samples: Whether to include sample data in repository creation
         :param exist_ok: If False will throw an exception if a repository by this name already exists. Otherwise,
             return the existing repository without creating a new one
-        :param kwargs: Additional Keyword Arguments to send to the server
+        :param kwargs: Repository creation parameters (fields of ``lakefs_sdk.RepositoryCreation`` such as
+            ``storage_id``), and additional Keyword Arguments to send to the server (such as ``_request_timeout``)
         :return: The lakeFS SDK object representing the repository
         :raise NotAuthorizedException: if user is not authorized to perform this operation
         :raise ServerException: for any other errors
         """
-        storage_id = kwargs.pop("storage_id", None)
+        creation_kwargs, request_kwargs = split_body_kwargs(lakefs_sdk.RepositoryCreation, kwargs)
         repository_creation = lakefs_sdk.RepositoryCreation(name=self._id,
                                                             storage_namespace=storage_namespace,
                                                             default_branch=default_branch,
                                                             sample_data=include_samples,
-                                                            storage_id=storage_id)
+                                                            **creation_kwargs)
 
         def handle_conflict(e: LakeFSException):
             if isinstance(e, ConflictException) and exist_ok:
@@ -70,7 +71,7 @@ class Repository(_BaseLakeFSObject):
             return e
 
         with api_exception_handler(handle_conflict):
-            repo = self._client.sdk_client.repositories_api.create_repository(repository_creation, **kwargs)
+            repo = self._client.sdk_client.repositories_api.create_repository(repository_creation, **request_kwargs)
             self._properties = RepositoryProperties(**repo.dict())
         return self
 
