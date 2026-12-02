@@ -113,6 +113,7 @@ func setBaseDefaults(cfgType string) {
 
 	viper.SetDefault("stats.enabled", true)
 	viper.SetDefault("stats.address", "https://stats.lakefs.io")
+	viper.SetDefault("stats.flush_interval", 10*time.Minute)
 	viper.SetDefault("stats.flush_size", 100)
 
 	viper.SetDefault("email_subscription.enabled", true)
