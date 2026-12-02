@@ -572,10 +572,10 @@ func gracefulShutdown(ctx context.Context, services ...Shutter) {
 	<-ctx.Done()
 
 	_, _ = fmt.Fprintf(os.Stderr, "Shutting down...\n")
-	ctx, cancel := context.WithTimeout(ctx, gracefulShutdownTimeout)
+	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), gracefulShutdownTimeout)
 	defer cancel()
 	for i, service := range services {
-		if err := service.Shutdown(ctx); err != nil {
+		if err := service.Shutdown(shutdownCtx); err != nil {
 			_, _ = fmt.Fprintf(os.Stderr, "Failed shutting down service [%d]: %s\n", i, err)
 		}
 	}
