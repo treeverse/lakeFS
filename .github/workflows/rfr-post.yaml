@@ -1,11 +1,14 @@
 name: 'Post PR to #rfr'
 
 # Asks the workflow of the same name in treeverse/dev to post this PR to the #rfr Slack
-# channel or update its message.  A failed post shows only in that workflow's runs.
+# channel, update its message, or mark it approved.  A failed post shows only in that
+# workflow's runs.
 
 on:
   pull_request:
     types: [opened, ready_for_review, review_requested, review_request_removed]
+  pull_request_review:
+    types: [submitted]
 
 permissions: {}
 
@@ -14,6 +17,7 @@ jobs:
     # PRs from forks are left out on purpose: they get no secrets, and this job holds
     # a key.  Drafts and bot PRs are never posted.
     if: >-
+      (github.event_name == 'pull_request' || github.event.review.state == 'approved') &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       !github.event.pull_request.draft &&
       github.event.pull_request.user.type != 'Bot'
@@ -36,7 +40,7 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           REPOSITORY: ${{ github.event.repository.name }}
           NUMBER: ${{ github.event.pull_request.number }}
-          ACTION: ${{ github.event.action }}
+          ACTION: ${{ github.event_name == 'pull_request_review' && 'approved' || github.event.action }}
           # Empty when a team is requested.
           REVIEWER: ${{ github.event.requested_reviewer.login }}
         run: |
