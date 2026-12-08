@@ -572,7 +572,9 @@ func gracefulShutdown(ctx context.Context, services ...Shutter) {
 	<-ctx.Done()
 
 	_, _ = fmt.Fprintf(os.Stderr, "Shutting down...\n")
-	ctx, cancel := context.WithTimeout(ctx, gracefulShutdownTimeout)
+	// ctx is already canceled here; derive the shutdown deadline from a context that keeps its
+	// values but not its cancellation, or Shutdown returns at once without draining requests.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), gracefulShutdownTimeout)
 	defer cancel()
 	for i, service := range services {
 		if err := service.Shutdown(ctx); err != nil {
