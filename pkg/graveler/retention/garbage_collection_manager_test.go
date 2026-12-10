@@ -111,3 +111,42 @@ func TestGarbageCollectionManager_SaveGarbageCollectionUncommitted(t *testing.T)
 		})
 	}
 }
+
+func TestGarbageCollectionManager_SaveRules(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	blockAdapter := mem.New(ctx)
+	refMgr := &testutil.RefsFake{}
+	gc := retention.NewGarbageCollectionManager(blockAdapter, refMgr, "test_prefix")
+	ns := graveler.StorageNamespace("mem://test-namespace/my-repo")
+
+	err := gc.SaveRules(ctx, config.SingleBlockstoreID, ns, &graveler.GarbageCollectionRules{DefaultRetentionDays: 7})
+	require.NoError(t, err)
+
+	err = gc.SaveRules(ctx, config.SingleBlockstoreID, ns, &graveler.GarbageCollectionRules{
+		DefaultRetentionDays: 0,
+		BranchRetentionDays:  map[string]int32{},
+	})
+	require.ErrorIs(t, err, graveler.ErrInvalidValue)
+
+	rules, err := gc.GetRules(ctx, config.SingleBlockstoreID, ns)
+	require.NoError(t, err)
+	require.Equal(t, int32(7), rules.DefaultRetentionDays)
+
+	err = gc.SaveRules(ctx, config.SingleBlockstoreID, ns, &graveler.GarbageCollectionRules{
+		DefaultRetentionDays: 0,
+		BranchRetentionDays:  map[string]int32{"main": 3},
+	})
+	require.NoError(t, err)
+
+	rules, err = gc.GetRules(ctx, config.SingleBlockstoreID, ns)
+	require.NoError(t, err)
+	require.Equal(t, int32(0), rules.DefaultRetentionDays)
+	require.Equal(t, int32(3), rules.BranchRetentionDays["main"])
+
+	err = gc.SaveRules(ctx, config.SingleBlockstoreID, ns, nil)
+	require.NoError(t, err)
+
+	_, err = gc.GetRules(ctx, config.SingleBlockstoreID, ns)
+	require.ErrorIs(t, err, graveler.ErrNotFound)
+}

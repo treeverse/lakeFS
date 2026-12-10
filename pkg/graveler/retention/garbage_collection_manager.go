@@ -164,6 +164,9 @@ func (m *GarbageCollectionManager) SaveRules(ctx context.Context, storageID grav
 	if err != nil {
 		return err
 	}
+	if rules != nil && len(rulesBytes) == 0 {
+		return fmt.Errorf("garbage collection rules with default retention days 0 and no branch rules: %w", graveler.ErrInvalidValue)
+	}
 	_, err = m.blockAdapter.Put(ctx, block.ObjectPointer{
 		StorageID:        string(storageID),
 		StorageNamespace: string(storageNamespace),
