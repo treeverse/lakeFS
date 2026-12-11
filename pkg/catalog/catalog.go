@@ -2570,7 +2570,9 @@ func (c *Catalog) importAsync(ctx context.Context, repository *graveler.Reposito
 
 	prefixes := make([]graveler.Prefix, 0, len(params.Paths))
 	for _, ip := range params.Paths {
-		prefixes = append(prefixes, graveler.Prefix(ip.Destination))
+		if ip.Type == ImportPathTypePrefix {
+			prefixes = append(prefixes, graveler.Prefix(ip.Destination))
+		}
 	}
 
 	if params.Commit.CommitMessage == "" {

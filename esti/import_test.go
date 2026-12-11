@@ -224,6 +224,31 @@ func TestImport(t *testing.T) {
 		verifyImportObjects(t, ctx, repoName, importTargetPrefix, branch, importFilesToCheck, expectedContentLength)
 	})
 
+	t.Run("object_preserves_siblings", func(t *testing.T) {
+		t.Parallel()
+		ctx, _, repoName := setupTest(t)
+		defer tearDownTest(repoName)
+		const dest = "report"
+		const sibling = "report.csv"
+		const branch = "replace-object"
+		uploadAndCommitObjects(t, ctx, repoName, mainBranch, map[string]string{dest: "old contents", sibling: "keep me"})
+		paths := []apigen.ImportLocation{{
+			Destination: dest,
+			Path:        importPath + importFilesToCheck[0],
+			Type:        catalog.ImportPathTypeObject,
+		}}
+		testImportNew(t, ctx, repoName, branch, paths, nil, false)
+
+		obj, err := client.GetObjectWithResponse(ctx, repoName, branch, &apigen.GetObjectParams{Path: sibling})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, obj.StatusCode(), "preserve sibling object")
+		require.Equal(t, "keep me", string(obj.Body))
+		obj, err = client.GetObjectWithResponse(ctx, repoName, branch, &apigen.GetObjectParams{Path: dest})
+		require.NoError(t, err)
+		require.Equal(t, http.StatusOK, obj.StatusCode())
+		require.NotEqual(t, "old contents", string(obj.Body))
+	})
+
 	t.Run("prefixes_and_objects", func(t *testing.T) {
 		t.Parallel()
 		ctx, _, repoName := setupTest(t)
