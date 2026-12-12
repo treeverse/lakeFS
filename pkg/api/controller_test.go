@@ -2959,26 +2959,43 @@ func TestController_ObjectsGetObjectHandler(t *testing.T) {
 	})
 
 	t.Run("get object returns expected response with different etag", func(t *testing.T) {
-		eTagInput := "\"11ee22ff33445566778899\""
-		resp, err := clt.GetObjectWithResponse(ctx, repo, "main", &apigen.GetObjectParams{
-			Path:        "foo/bar",
-			IfNoneMatch: &eTagInput,
-		})
-		require.Nil(t, err)
-		require.Equal(t, http.StatusOK, resp.HTTPResponse.StatusCode)
-		require.Equal(t, int64(37), resp.HTTPResponse.ContentLength)
-		require.Equal(t, expectedEtag, resp.HTTPResponse.Header.Get("ETag"))
+		for _, eTagInput := range []string{"\"11ee22ff33445566778899\"", "11ee22ff33445566778899"} {
+			t.Run(eTagInput, func(t *testing.T) {
+				resp, err := clt.GetObjectWithResponse(ctx, repo, "main", &apigen.GetObjectParams{
+					Path:        "foo/bar",
+					IfNoneMatch: &eTagInput,
+				})
+				require.NoError(t, err)
+				require.Equal(t, http.StatusOK, resp.HTTPResponse.StatusCode)
+				require.Equal(t, int64(37), resp.HTTPResponse.ContentLength)
+				require.Equal(t, expectedEtag, resp.HTTPResponse.Header.Get("ETag"))
+			})
+		}
 	})
 
 	t.Run("get object returns not modified with same etag", func(t *testing.T) {
-		resp, err := clt.GetObjectWithResponse(ctx, repo, "main", &apigen.GetObjectParams{
-			Path:        "foo/bar",
-			IfNoneMatch: &expectedEtag,
-		})
-		require.Nil(t, err)
-		require.Equal(t, http.StatusNotModified, resp.HTTPResponse.StatusCode)
-		require.Equal(t, int64(0), resp.HTTPResponse.ContentLength)
-		require.Empty(t, resp.HTTPResponse.Header.Get("ETag"))
+		for _, eTagInput := range []string{expectedEtag, blob.Checksum} {
+			for _, presign := range []bool{false, true} {
+				for _, byteRange := range []bool{false, true} {
+					t.Run(fmt.Sprintf("etag=%s/presign=%t/range=%t", eTagInput, presign, byteRange), func(t *testing.T) {
+						params := &apigen.GetObjectParams{
+							Path:        "foo/bar",
+							IfNoneMatch: &eTagInput,
+							Presign:     &presign,
+						}
+						if byteRange {
+							params.Range = swag.String("bytes=0-9")
+						}
+						resp, err := clt.GetObjectWithResponse(ctx, repo, "main", params)
+						require.NoError(t, err)
+						require.Equal(t, http.StatusNotModified, resp.HTTPResponse.StatusCode)
+						require.Equal(t, int64(0), resp.HTTPResponse.ContentLength)
+						require.Empty(t, resp.Body)
+						require.Empty(t, resp.HTTPResponse.Header.Get("ETag"))
+					})
+				}
+			}
+		}
 	})
 
 	t.Run("get object returns expected response for empty etag", func(t *testing.T) {
