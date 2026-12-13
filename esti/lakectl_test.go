@@ -26,7 +26,7 @@ const (
 	// Uses prefix-1 subdirectory which contains 2100 objects in all providers
 	s3LakectlImportPath    = "s3://esti-system-testing-data/import-test-data/prefix-1/"
 	gsLakectlImportPath    = "gs://esti-system-testing-data/import-test-data/prefix-1/"
-	azureLakectlImportPath = "https://esti.blob.core.windows.net/esti-system-testing-data/import-test-data/prefix-1/"
+	azureLakectlImportPath = "https://lakefsesti.blob.core.windows.net/esti-system-testing-data/import-test-data/prefix-1/"
 	lakectlImportObjects   = "2100"
 )
 
