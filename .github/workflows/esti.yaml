@@ -1048,11 +1048,11 @@ jobs:
 
       - name: Az CLI login
         if: always()
-        uses: azure/login@v3
-        with:
-          client-id: ${{ secrets.ESTI_AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.ESTI_AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.ESTI_AZURE_SUBSCRIPTION_ID }}
+        env:
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.ESTI_AZURE_SUBSCRIPTION_ID }}
+        run: |
+          az login --service-principal --username "$AZURE_CLIENT_ID" --password="$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID" --output none
+          az account set --subscription "$AZURE_SUBSCRIPTION_ID"
       - name: cleanup cosmos db container
         if: always()
         run: |
