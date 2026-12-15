@@ -2,6 +2,7 @@ package local_test
 
 import (
 	"io"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -196,4 +197,60 @@ func TestPathTraversalDataAccess(t *testing.T) {
 	// Verify the error is specifically about path traversal, not just "file not found"
 	require.ErrorContains(t, err, "bad path traversal blocked",
 		"adapter should block path traversal attempts with explicit error, got: %v", err)
+}
+
+// TestAbsPathSiblingEscape verifies that an absolute physical address must be inside the adapter
+// base path or an allowed external prefix, not merely share its string prefix (e.g. "/data/lakefs_backup"
+// next to "/data/lakefs").
+func TestAbsPathSiblingEscape(t *testing.T) {
+	t.Parallel()
+	tmpDir := t.TempDir()
+	write := func(rel, content string) string {
+		p := filepath.Join(tmpDir, rel)
+		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o755))
+		require.NoError(t, os.WriteFile(p, []byte(content), 0o644))
+		return p
+	}
+	adapter, err := local.NewAdapter(filepath.Join(tmpDir, "lakefs"),
+		local.WithRemoveEmptyDir(false),
+		local.WithAllowedExternalPrefixes([]string{
+			filepath.Join(tmpDir, "imports"),
+			filepath.Join(tmpDir, "staged") + string(filepath.Separator),
+		}))
+	require.NoError(t, err)
+
+	tests := []struct {
+		name    string
+		path    string
+		allowed bool
+	}{
+		{name: "in_base", path: write("lakefs/ns/obj.txt", "in_base"), allowed: true},
+		{name: "base_sibling", path: write("lakefs_backup/secret.txt", "base_sibling")},
+		{name: "in_allowed_prefix", path: write("imports/obj.txt", "in_allowed_prefix"), allowed: true},
+		{name: "allowed_prefix_sibling", path: write("imports-evil/secret.txt", "allowed_prefix_sibling")},
+		{name: "in_allowed_prefix_with_trailing_separator", path: write("staged/obj.txt", "in_allowed_prefix_with_trailing_separator"), allowed: true},
+		{name: "allowed_prefix_with_trailing_separator_sibling", path: write("staged_old/secret.txt", "allowed_prefix_with_trailing_separator_sibling")},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			reader, err := adapter.Get(t.Context(), block.ObjectPointer{
+				StorageNamespace: testStorageNamespace,
+				Identifier:       "local://" + tt.path,
+			})
+			_, walkerErr := adapter.GetWalker("", block.WalkerOptions{
+				StorageURI: &url.URL{Scheme: "local", Path: filepath.Dir(tt.path)},
+			})
+			if !tt.allowed {
+				require.ErrorIs(t, err, block.ErrForbidden)
+				require.ErrorIs(t, walkerErr, block.ErrForbidden)
+				return
+			}
+			require.NoError(t, err)
+			require.NoError(t, walkerErr)
+			data, err := io.ReadAll(reader)
+			_ = reader.Close()
+			require.NoError(t, err)
+			require.Equal(t, tt.name, string(data))
+		})
+	}
 }

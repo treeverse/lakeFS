@@ -594,16 +594,23 @@ func VerifyAbsPath(absPath, adapterPath string, allowedPrefixes []string) error 
 		return ErrBadPath
 	}
 	// point to storage namespace
-	if strings.HasPrefix(absPath, adapterPath) {
+	if isUnderDir(absPath, adapterPath) {
 		return nil
 	}
 	// allowed places
 	if !slices.ContainsFunc(allowedPrefixes, func(prefix string) bool {
-		return strings.HasPrefix(absPath, prefix)
+		return isUnderDir(absPath, prefix)
 	}) {
 		return block.ErrForbidden
 	}
 	return nil
+}
+
+// isUnderDir reports whether p is dir or inside it. A bare string prefix would also accept siblings
+// such as "/data/lakefs_backup" for "/data/lakefs".
+func isUnderDir(p, dir string) bool {
+	dir = strings.TrimSuffix(filepath.Clean(dir), string(filepath.Separator))
+	return p == dir || strings.HasPrefix(p, dir+string(filepath.Separator))
 }
 
 func isValidUploadID(uploadID string) error {
