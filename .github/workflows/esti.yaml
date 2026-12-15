@@ -250,13 +250,6 @@ jobs:
         id: unique
         run: echo "value=$RANDOM" >> $GITHUB_OUTPUT
 
-      # The Spark driver runs on the host network and binds to whatever the runner's hostname resolves to.
-      # DNS sometimes returns an address that is not on the VM ("Cannot assign requested address"), so pin it.
-      - name: Pin runner hostname to its primary IP
-        run: |
-          ip=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')
-          echo "$ip $(hostname -f) $(hostname)" | sudo tee -a /etc/hosts
-
       - name: Retrieve generated code
         uses: actions/download-artifact@v8
         with:
