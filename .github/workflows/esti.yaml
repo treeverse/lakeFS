@@ -250,9 +250,6 @@ jobs:
         id: unique
         run: echo "value=$RANDOM" >> $GITHUB_OUTPUT
 
-      - name: Set Spark driver address to the runner's primary IP
-        run: echo "ESTI_SPARK_DRIVER_HOST=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')" >> "$GITHUB_ENV"
-
       - name: Retrieve generated code
         uses: actions/download-artifact@v8
         with:
@@ -376,12 +373,6 @@ jobs:
     steps:
       - name: Check-out code
         uses: actions/checkout@v6
-
-      # The runner's default JDK (25 on ubuntu-26.04) skips annotation processing, so Immutables classes are never generated.
-      - uses: actions/setup-java@v5
-        with:
-          distribution: "adopt-hotspot"
-          java-version: "17"
 
       - name: Start lakeFS for contract tests
         uses: ./.github/actions/bootstrap-test-lakefs
