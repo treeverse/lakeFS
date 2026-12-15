@@ -102,7 +102,15 @@ func getAllowedFields(fields logging.Fields) logging.Fields {
 	return ret
 }
 
-func (h *LuaHook) Run(ctx context.Context, record graveler.HookRecord, buf *bytes.Buffer) error {
+func (h *LuaHook) Run(ctx context.Context, record graveler.HookRecord, buf *bytes.Buffer) (err error) {
+	// go-lua's ProtectedCall lets a panic carrying a non-error value escape, and
+	// collectMetrics reads state the script controls, so a panic here would crash
+	// the server; report it as the hook's error.
+	defer func() {
+		if r := recover(); r != nil {
+			err = fmt.Errorf("%w: %v", ErrLuaRuntimePanic, r)
+		}
+	}()
 	user, err := auth.GetUser(ctx)
 	if err != nil {
 		return err

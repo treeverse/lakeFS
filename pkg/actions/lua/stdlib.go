@@ -271,7 +271,7 @@ func getBaseLibrary(output io.StringWriter) []glua.RegistryFunction {
 		{Name: "select", Function: func(l *glua.State) int {
 			n := l.Top()
 			if l.TypeOf(1) == glua.TypeString {
-				if s, _ := l.ToString(1); s[0] == '#' {
+				if s, _ := l.ToString(1); strings.HasPrefix(s, "#") {
 					l.PushInteger(n - 1)
 					return 1
 				}
@@ -349,6 +349,17 @@ func BaseOpen(buf io.StringWriter) glua.Function {
 	}
 }
 
+// debugOpen opens the debug library without gethook and sethook, which go-lua
+// does not implement.
+func debugOpen(l *glua.State) int {
+	n := glua.DebugOpen(l)
+	for _, name := range []string{"gethook", "sethook"} {
+		l.PushNil()
+		l.SetField(-2, name)
+	}
+	return n
+}
+
 type OpenSafeConfig struct {
 	NetHTTPEnabled bool
 	LakeFSAddr     string // The domain (or "authority:port") that lakeFS listens to
@@ -367,7 +378,7 @@ func OpenSafe(l *glua.State, ctx context.Context, cfg OpenSafeConfig, buf io.Str
 		{Name: "string", Function: glua.StringOpen},
 		{Name: "bit32", Function: glua.Bit32Open},
 		{Name: "math", Function: glua.MathOpen},
-		{Name: "debug", Function: glua.DebugOpen},
+		{Name: "debug", Function: debugOpen},
 	}
 	for _, lib := range libs {
 		glua.Require(l, lib.Name, lib.Function, true)

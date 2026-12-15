@@ -342,6 +342,63 @@ func TestLuaRunTable(t *testing.T) {
 	}
 }
 
+// TestLuaRunDebugHookFunctions verifies that a hook script cannot reach the
+// debug library's hook functions.  go-lua builds both on an unimplemented
+// primitive and panics with a string, which escapes its error protection.
+func TestLuaRunDebugHookFunctions(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		Name   string
+		Script string
+	}{
+		{Name: "gethook", Script: `debug.gethook()`},
+		{Name: "sethook", Script: `debug.sethook(function() end, "l")`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			t.Parallel()
+			h := newLuaActionHook(t, nil, "", false, tt.Script)
+			_, err := runHook(t.Context(), h)
+			require.Error(t, err, "script must fail rather than terminate the process")
+			require.NotErrorIs(t, err, actions.ErrLuaRuntimePanic,
+				"the debug hook functions should be absent, not panic")
+		})
+	}
+}
+
+// TestLuaHookRecoversPanicAfterScript verifies that a script which leaves
+// state that makes the hook's own post-run Lua calls panic fails the hook
+// rather than terminating the process.
+func TestLuaHookRecoversPanicAfterScript(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		Name   string
+		Script string
+	}{
+		{Name: "non-string loaded key", Script: `package.loaded[{}] = true`},
+		{Name: "loaded not a table", Script: `debug.getregistry()._LOADED = 5`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.Name, func(t *testing.T) {
+			t.Parallel()
+			h := newLuaActionHook(t, nil, "", false, tt.Script)
+			_, err := runHook(t.Context(), h)
+			require.ErrorIs(t, err, actions.ErrLuaRuntimePanic)
+		})
+	}
+}
+
+// TestLuaRunSelectEmptyString verifies that select rejects a non-numeric
+// selector as a Lua argument error.
+func TestLuaRunSelectEmptyString(t *testing.T) {
+	t.Parallel()
+	h := newLuaActionHook(t, nil, "", false, `select("")`)
+	_, err := runHook(t.Context(), h)
+	require.Error(t, err)
+	require.NotErrorIs(t, err, actions.ErrLuaRuntimePanic)
+	require.Contains(t, err.Error(), "number expected")
+}
+
 func TestDescendArgs(t *testing.T) {
 	t.Run("valid secrets", func(t *testing.T) {
 		testutil.WithEnvironmentVariable(t, "magic_environ123123", "magic_environ_value")

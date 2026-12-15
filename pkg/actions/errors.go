@@ -11,4 +11,6 @@ var (
 	ErrUnknownHookType       = errors.New("unknown hook type")
 	ErrInvalidAction         = errors.New("invalid action")
 	ErrInvalidEventParameter = errors.New("invalid event parameter")
+	// ErrLuaRuntimePanic indicates a panic in the Lua implementation.
+	ErrLuaRuntimePanic = errors.New("lua runtime panic")
 )
