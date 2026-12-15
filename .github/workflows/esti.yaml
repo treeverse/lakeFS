@@ -197,11 +197,11 @@ jobs:
           LAKEFS_BLOCKSTORE_S3_CREDENTIALS_ACCESS_KEY_ID: ${{ secrets.ESTI_AWS_ACCESS_KEY_ID }}
           LAKEFS_BLOCKSTORE_S3_CREDENTIALS_SECRET_ACCESS_KEY: ${{ secrets.ESTI_AWS_SECRET_ACCESS_KEY }}
           LAKEFS_BLOCKSTORE_GS_CREDENTIALS_JSON: ${{ secrets.LAKEFS_BLOCKSTORE_GS_CREDENTIALS_JSON }}
-          LAKEFS_BLOCKSTORE_AZURE_STORAGE_ACCOUNT: esti
-          LAKEFS_BLOCKSTORE_AZURE_STORAGE_ACCESS_KEY: ${{ secrets.LAKEFS_BLOCKSTORE_AZURE_STORAGE_ACCESS_KEY }}
-          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          LAKEFS_BLOCKSTORE_AZURE_STORAGE_ACCOUNT: lakefsesti
+          LAKEFS_BLOCKSTORE_AZURE_STORAGE_ACCESS_KEY: ${{ secrets.ESTI_AZURE_BLOB_ACCESS_KEY }}
+          AZURE_CLIENT_ID: ${{ secrets.ESTI_AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.ESTI_AZURE_CLIENT_SECRET }}
+          AZURE_TENANT_ID: ${{ secrets.ESTI_AZURE_TENANT_ID }}
           LAKEFS_AUTH_ENCRYPT_SECRET_KEY: some random secret string
           LAKEFS_STATS_ENABLED: false
 
@@ -318,12 +318,12 @@ jobs:
             -metaclient-jar=$(pwd)/test/spark/metaclient/${{ matrix.spark.metaclient-jar }}
         env:
           ESTI_BLOCKSTORE_TYPE: azure
-          ESTI_STORAGE_NAMESPACE: https://esti.blob.core.windows.net/esti-system-testing/${{ github.run_number }}/gc-tests/${{ steps.unique.outputs.value }}
-          ESTI_AZURE_STORAGE_ACCOUNT: esti
-          ESTI_AZURE_STORAGE_ACCESS_KEY: ${{ secrets.LAKEFS_BLOCKSTORE_AZURE_STORAGE_ACCESS_KEY }}
-          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          ESTI_STORAGE_NAMESPACE: https://lakefsesti.blob.core.windows.net/esti-system-testing/${{ github.run_number }}/gc-tests/${{ steps.unique.outputs.value }}
+          ESTI_AZURE_STORAGE_ACCOUNT: lakefsesti
+          ESTI_AZURE_STORAGE_ACCESS_KEY: ${{ secrets.ESTI_AZURE_BLOB_ACCESS_KEY }}
+          AZURE_CLIENT_ID: ${{ secrets.ESTI_AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.ESTI_AZURE_CLIENT_SECRET }}
+          AZURE_TENANT_ID: ${{ secrets.ESTI_AZURE_TENANT_ID }}
           ESTI_VERSION: ${{ needs.deploy-image.outputs.tag }}
           ESTI_SETUP_LAKEFS: true
 
@@ -973,9 +973,9 @@ jobs:
       REGISTRY: ${{ needs.login-to-amazon-ecr.outputs.registry }}
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.ESTI_AZURE_CLIENT_ID }}
+      AZURE_CLIENT_SECRET: ${{ secrets.ESTI_AZURE_CLIENT_SECRET }}
+      AZURE_TENANT_ID: ${{ secrets.ESTI_AZURE_TENANT_ID }}
     steps:
       - name: Check-out code
         uses: actions/checkout@v6
@@ -992,10 +992,10 @@ jobs:
         env:
           REGISTRY: ${{ needs.login-to-amazon-ecr.outputs.registry }}
           LAKEFS_BLOCKSTORE_TYPE: azure
-          ESTI_AZURE_STORAGE_ACCOUNT: esti
-          ESTI_AZURE_STORAGE_ACCESS_KEY: ${{ secrets.LAKEFS_BLOCKSTORE_AZURE_STORAGE_ACCESS_KEY }}
+          ESTI_AZURE_STORAGE_ACCOUNT: lakefsesti
+          ESTI_AZURE_STORAGE_ACCESS_KEY: ${{ secrets.ESTI_AZURE_BLOB_ACCESS_KEY }}
           ESTI_BLOCKSTORE_TYPE: azure
-          ESTI_STORAGE_NAMESPACE: https://esti.blob.core.windows.net/esti-system-testing/${{ github.run_number }}/${{ steps.unique.outputs.value }}
+          ESTI_STORAGE_NAMESPACE: https://lakefsesti.blob.core.windows.net/esti-system-testing/${{ github.run_number }}/${{ steps.unique.outputs.value }}
 
       - name: lakeFS Logs on Azure failure
         if: ${{ failure() }}
@@ -1014,11 +1014,12 @@ jobs:
       REGISTRY: ${{ needs.login-to-amazon-ecr.outputs.registry }}
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-      AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
-      AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
-      AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+      AZURE_CLIENT_ID: ${{ secrets.ESTI_AZURE_CLIENT_ID }}
+      AZURE_CLIENT_SECRET: ${{ secrets.ESTI_AZURE_CLIENT_SECRET }}
+      AZURE_TENANT_ID: ${{ secrets.ESTI_AZURE_TENANT_ID }}
       COSMOSDB_DATABASE: esti-db
-      COSMOSDB_ACCOUNT: esti-e2e-tests
+      COSMOSDB_ACCOUNT: lakefs-esti-e2e
+      COSMOSDB_RESOURCE_GROUP: esti-system-testing
 
     steps:
       - name: Check-out code
@@ -1039,25 +1040,24 @@ jobs:
           LAKEFS_DATABASE_COSMOSDB_ENDPOINT: "https://${{ env.COSMOSDB_ACCOUNT }}.documents.azure.com"
           LAKEFS_DATABASE_COSMOSDB_DATABASE: ${{ env.COSMOSDB_DATABASE }}
           LAKEFS_DATABASE_COSMOSDB_CONTAINER: ${{ github.run_number }}-${{ steps.unique.outputs.value }}
-          LAKEFS_DATABASE_COSMOSDB_KEY: ${{ secrets.LAKEFS_DATABASE_COSMOSDB_READWRITEKEY }}
+          LAKEFS_DATABASE_COSMOSDB_KEY: ${{ secrets.ESTI_AZURE_COSMOSDB_KEY }}
           ESTI_BLOCKSTORE_TYPE: azure
-          ESTI_STORAGE_NAMESPACE: https://esti4hns.blob.core.windows.net/esti-system-testing/${{ github.run_number }}/${{ steps.unique.outputs.value }}
-          ESTI_LARGE_OBJECT_PATH: https://esti4hns.blob.core.windows.net/esti-system-testing-data/copy-test-data/data.6mib
-          ESTI_AZURE_STORAGE_ACCOUNT: esti4hns
-          ESTI_AZURE_STORAGE_ACCESS_KEY: ${{ secrets.LAKEFS_BLOCKSTORE_AZURE_STORAGE_GEN2_ACCESS_KEY }}
+          ESTI_STORAGE_NAMESPACE: https://lakefsesti4hns.blob.core.windows.net/esti-system-testing/${{ github.run_number }}/${{ steps.unique.outputs.value }}
+          ESTI_AZURE_STORAGE_ACCOUNT: lakefsesti4hns
+          ESTI_AZURE_STORAGE_ACCESS_KEY: ${{ secrets.ESTI_AZURE_ADLS_ACCESS_KEY }}
 
       - name: Az CLI login
         if: always()
-        uses: azure/login@v3
-        with:
-          client-id: ${{ secrets.AZURE_COSMOSDB_CLEANUP_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+        env:
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.ESTI_AZURE_SUBSCRIPTION_ID }}
+        run: |
+          az login --service-principal --username "$AZURE_CLIENT_ID" --password="$AZURE_CLIENT_SECRET" --tenant "$AZURE_TENANT_ID" --output none
+          az account set --subscription "$AZURE_SUBSCRIPTION_ID"
       - name: cleanup cosmos db container
         if: always()
         run: |
           echo "Delete database container: ${{ github.run_number }}-${{ steps.unique.outputs.value }}"
-          az cosmosdb sql container delete -a ${{ env.COSMOSDB_ACCOUNT }} -g ${{ env.COSMOSDB_ACCOUNT }} -d ${{ env.COSMOSDB_DATABASE }} -n ${{ github.run_number }}-${{ steps.unique.outputs.value }} --yes
+          az cosmosdb sql container delete -a ${{ env.COSMOSDB_ACCOUNT }} -g ${{ env.COSMOSDB_RESOURCE_GROUP }} -d ${{ env.COSMOSDB_DATABASE }} -n ${{ github.run_number }}-${{ steps.unique.outputs.value }} --yes
 
       - name: lakeFS Logs on Azure failure
         if: ${{ failure() }}

@@ -26,7 +26,7 @@ const (
 
 	s3ImportPath       = "s3://esti-system-testing-data/import-test-data/"
 	gsImportPath       = "gs://esti-system-testing-data/import-test-data/"
-	azureImportPath    = "https://esti.blob.core.windows.net/esti-system-testing-data/import-test-data/"
+	azureImportPath    = "https://lakefsesti.blob.core.windows.net/esti-system-testing-data/import-test-data/"
 	importTargetPrefix = "imported/new-prefix/"
 	importBranchBase   = "ingestion"
 )
