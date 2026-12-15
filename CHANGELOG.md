@@ -1,9 +1,25 @@
 # Changelog
 
-## next
+## v1.89.0
+
+### Security Fixes
+
+- A Lua hook can no longer terminate the lakeFS server ([GHSA-vj56-cf8r-96x5](https://github.com/treeverse/lakeFS/security/advisories/GHSA-vj56-cf8r-96x5))
+- The local block adapter now rejects absolute paths that escape its storage root, completing the fix for CVE-2026-26187 ([GHSA-rvpg-h9qr-f9mw](https://github.com/treeverse/lakeFS/security/advisories/GHSA-rvpg-h9qr-f9mw))
+- `lakectl local` no longer writes objects outside the target directory into a sibling directory that shares its name prefix ([GHSA-hwv2-q637-pwgc](https://github.com/treeverse/lakeFS/security/advisories/GHSA-hwv2-q637-pwgc), [GHSA-4hpq-jg53-8qvh](https://github.com/treeverse/lakeFS/security/advisories/GHSA-4hpq-jg53-8qvh))
+
+:new: What's new:
+
+- UI: The pull request page previews pull request comments, available in lakeFS Enterprise (#10561)
 
 :bug: Bugs Fixed:
 
+- Merges no longer lose an added object whose content matches the next object of the merge base in path order. Such merges now keep the object or report a conflict. Empty marker files such as `_SUCCESS` were the most likely to hit this. (#10629)
+- `lakectl fs rm -r` no longer deletes sibling objects that share the path prefix: removing `logs` no longer removes `logs.txt` or `logs-archive/` (#10605)
+- Cherry-picking a commit that has metadata no longer makes the source commit unreachable by its ID (#10592)
+- Preparing GC commits no longer crashes the server when reading a parent commit fails (#10590)
+- Two repositories reading a range or metarange with the same name at the same time no longer fail with "no such file or directory" (#10619)
+- Copying an object whose stored data is missing now returns a not-found error instead of a server error (#10535)
 - Listing pull requests no longer crashes the Python, Java and Rust SDKs. The API spec marked a pull request's `description` as required, but the list endpoint never returns it. `description` is now optional, so the SDKs can decode the response. Get a single pull request to read its description. (#10603)
 
   This changes the generated SDK types: `description` is optional in Python, nullable in Java, and `Option<String>` in Rust, where `PullRequest::new` no longer takes a description. Code written against the old types never worked against a real server, so no working client is affected.
