@@ -8,10 +8,6 @@
 - The local block adapter now rejects absolute paths that escape its storage root, completing the fix for CVE-2026-26187 ([GHSA-rvpg-h9qr-f9mw](https://github.com/treeverse/lakeFS/security/advisories/GHSA-rvpg-h9qr-f9mw))
 - `lakectl local` no longer writes objects outside the target directory into a sibling directory that shares its name prefix ([GHSA-hwv2-q637-pwgc](https://github.com/treeverse/lakeFS/security/advisories/GHSA-hwv2-q637-pwgc), [GHSA-4hpq-jg53-8qvh](https://github.com/treeverse/lakeFS/security/advisories/GHSA-4hpq-jg53-8qvh))
 
-:new: What's new:
-
-- UI: The pull request page previews pull request comments, available in lakeFS Enterprise (#10561)
-
 :bug: Bugs Fixed:
 
 - Merges no longer lose an added object whose content matches the next object of the merge base in path order. Such merges now keep the object or report a conflict. Empty marker files such as `_SUCCESS` were the most likely to hit this. (#10629)
