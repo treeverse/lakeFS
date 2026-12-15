@@ -147,8 +147,9 @@ func VerifyAbsPath(absPath, basePath string) error {
 	if !filepath.IsAbs(absPath) || filepath.Clean(absPath) != absPath {
 		return ErrBadPath
 	}
-	// point to storage namespace
-	if !strings.HasPrefix(absPath, basePath) {
+	// must be basePath or inside it; a bare string prefix would also accept siblings such as "/data_evil" for "/data"
+	basePath = strings.TrimSuffix(filepath.Clean(basePath), string(filepath.Separator))
+	if absPath != basePath && !strings.HasPrefix(absPath, basePath+string(filepath.Separator)) {
 		return ErrInvalidPath
 	}
 	return nil

@@ -294,3 +294,28 @@ func TestVerifyNoSymlinksInPath(t *testing.T) {
 		require.Error(t, err)
 	})
 }
+
+func TestVerifyRelPath(t *testing.T) {
+	base := filepath.Join(t.TempDir(), "data")
+	cases := []struct {
+		name    string
+		rel     string
+		base    string
+		allowed bool
+	}{
+		{name: "inside", rel: "dir/file.txt", base: base, allowed: true},
+		{name: "inside_base_with_trailing_separator", rel: "file.txt", base: base + string(filepath.Separator), allowed: true},
+		{name: "parent_escape", rel: "../../etc/passwd", base: base},
+		{name: "sibling_sharing_prefix", rel: "../data_evil/file.txt", base: base},
+	}
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			err := fileutil.VerifyRelPath(tt.rel, tt.base)
+			if tt.allowed {
+				require.NoError(t, err)
+			} else {
+				require.ErrorIs(t, err, fileutil.ErrInvalidPath)
+			}
+		})
+	}
+}
