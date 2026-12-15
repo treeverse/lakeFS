@@ -374,6 +374,12 @@ jobs:
       - name: Check-out code
         uses: actions/checkout@v6
 
+      # The runner's default JDK (25 on ubuntu-26.04) skips annotation processing, so Immutables classes are never generated.
+      - uses: actions/setup-java@v5
+        with:
+          distribution: "adopt-hotspot"
+          java-version: "17"
+
       - name: Start lakeFS for contract tests
         uses: ./.github/actions/bootstrap-test-lakefs
         with:
