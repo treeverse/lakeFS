@@ -120,7 +120,8 @@ jobs:
 
           NEW_CHART_VERSION="$new_chart_version" NEW_APP_VERSION="$new_app_version" \
             yq -i '.version = strenv(NEW_CHART_VERSION) | .appVersion = strenv(NEW_APP_VERSION)' charts/lakefs/Chart.yaml
-          yq -i '.image.community.tag = strenv(VERSION) | .image.community.tag style="double"' charts/lakefs/values.yaml
+          # sed, not yq -i: yq rewrites the whole file and collapses inline-comment spacing, which fails the charts yamllint.
+          sed -i -E '/^  community:$/,/^    tag:/ s/^(    tag: )"[^"]*"$/\1"'"$VERSION"'"/' charts/lakefs/values.yaml
 
           [ "$(sed -n 1p CHANGELOG.md)" = "# Changelog" ] && [ -z "$(sed -n 2p CHANGELOG.md)" ] || { echo "::error::Unexpected CHANGELOG.md header."; exit 1; }
           {
