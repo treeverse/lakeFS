@@ -250,6 +250,9 @@ jobs:
         id: unique
         run: echo "value=$RANDOM" >> $GITHUB_OUTPUT
 
+      - name: Set Spark driver address to the runner's primary IP
+        run: echo "ESTI_SPARK_DRIVER_HOST=$(ip -4 route get 1.1.1.1 | awk '{for (i = 1; i < NF; i++) if ($i == "src") print $(i + 1)}')" >> "$GITHUB_ENV"
+
       - name: Retrieve generated code
         uses: actions/download-artifact@v8
         with:

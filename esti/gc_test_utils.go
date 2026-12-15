@@ -40,6 +40,10 @@ func getSparkSubmitArgs(entryPoint string, blockstoreType string, sparkVersion s
 		"--conf", "spark.hadoop.lakefs.api.secret_key=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
 		"--class", entryPoint,
 	}
+	// The driver runs on the host network; without this Spark binds to whatever the hostname resolves to, which may not be a local address.
+	if driverHost := os.Getenv("ESTI_SPARK_DRIVER_HOST"); driverHost != "" {
+		args = append(args, "--conf", "spark.driver.host="+driverHost)
+	}
 	switch blockstoreType {
 	case block.BlockstoreTypeGS:
 		args = append(args,
