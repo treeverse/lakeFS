@@ -13,4 +13,6 @@ message UploadData {
   string physical_address = 4;
   map<string, string> metadata = 5;
   string content_type = 6;
+  // Assigned by lakeFS Enterprise.
+  reserved 7 to 9;
 }
