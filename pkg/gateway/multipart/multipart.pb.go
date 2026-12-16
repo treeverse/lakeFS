@@ -111,7 +111,7 @@ var File_gateway_multipart_multipart_proto protoreflect.FileDescriptor
 
 const file_gateway_multipart_multipart_proto_rawDesc = "" +
 	"\n" +
-	"!gateway/multipart/multipart.proto\x12\x1dio.treeverse.lakefs.multipart\x1a\x1fgoogle/protobuf/timestamp.proto\"\xde\x02\n" +
+	"!gateway/multipart/multipart.proto\x12\x1dio.treeverse.lakefs.multipart\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe4\x02\n" +
 	"\n" +
 	"UploadData\x12\x1b\n" +
 	"\tupload_id\x18\x01 \x01(\tR\buploadId\x12\x12\n" +
@@ -122,7 +122,8 @@ const file_gateway_multipart_multipart_proto_rawDesc = "" +
 	"\fcontent_type\x18\x06 \x01(\tR\vcontentType\x1a;\n" +
 	"\rMetadataEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B/Z-github.com/treeverse/lakefs/gateway/multipartb\x06proto3"
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b\a\x10\n" +
+	"B/Z-github.com/treeverse/lakefs/gateway/multipartb\x06proto3"
 
 var (
 	file_gateway_multipart_multipart_proto_rawDescOnce sync.Once
