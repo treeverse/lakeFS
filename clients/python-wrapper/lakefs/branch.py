@@ -133,8 +133,9 @@ class _BaseBranch(Reference):
         :raise ServerException: for any other errors
         """
 
-        reset_creation = lakefs_sdk.ResetCreation(path=path, type=path_type)
-        return self._client.sdk_client.branches_api.reset_branch(self.repo_id, self.id, reset_creation, **kwargs)
+        body, request = split_body_kwargs(lakefs_sdk.ResetCreation, kwargs)
+        reset_creation = lakefs_sdk.ResetCreation(path=path, type=path_type, **body)
+        return self._client.sdk_client.branches_api.reset_branch(self.repo_id, self.id, reset_creation, **request)
 
 
 class Branch(_BaseBranch):
@@ -174,10 +175,11 @@ class Branch(_BaseBranch):
         :raise ServerException: For any other errors.
         """
         ref = reference if isinstance(reference, str) else reference.id
-        cherry_pick_creation = lakefs_sdk.CherryPickCreation(ref=ref, parent_number=parent_number)
+        body, request = split_body_kwargs(lakefs_sdk.CherryPickCreation, kwargs)
+        cherry_pick_creation = lakefs_sdk.CherryPickCreation(ref=ref, parent_number=parent_number, **body)
         with api_exception_handler():
             res = self._client.sdk_client.branches_api.cherry_pick(
-                self.repo_id, self._id, cherry_pick_creation, **kwargs)
+                self.repo_id, self._id, cherry_pick_creation, **request)
             return Commit(**res.dict())
 
     def create(self, source_reference: ReferenceType, exist_ok: bool = False, **kwargs) -> Branch:
@@ -306,12 +308,14 @@ class Branch(_BaseBranch):
             raise ValueError("reference to revert must be specified")
         ref = reference if isinstance(reference, str) else reference.id
 
+        body, request = split_body_kwargs(lakefs_sdk.RevertCreation, kwargs)
+        body.setdefault("allow_empty", False)
         with api_exception_handler():
             self._client.sdk_client.branches_api.revert_branch(
                 self.repo_id,
                 self._id,
-                lakefs_sdk.RevertCreation(ref=ref, parent_number=parent_number, allow_empty=False),
-                **kwargs
+                lakefs_sdk.RevertCreation(ref=ref, parent_number=parent_number, **body),
+                **request
             )
             commit = self._client.sdk_client.commits_api.get_commit(self.repo_id, self._id)
             return Commit(**commit.dict())

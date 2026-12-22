@@ -13,6 +13,7 @@ import lakefs_sdk
 
 from lakefs.client import Client
 from lakefs.exceptions import api_exception_handler, LakeFSException, ConflictException
+from lakefs.models import split_body_kwargs
 from lakefs.reference import Reference, ReferenceType
 if TYPE_CHECKING:
     from lakefs.repository import Repository
@@ -47,7 +48,8 @@ class Tag(Reference):
         :raise ServerException: for any other errors.
         """
         source_ref_id = source_ref if isinstance(source_ref, str) else source_ref.id
-        tag_creation = lakefs_sdk.TagCreation(id=self.id, ref=source_ref_id)
+        body, request = split_body_kwargs(lakefs_sdk.TagCreation, kwargs)
+        tag_creation = lakefs_sdk.TagCreation(id=self.id, ref=source_ref_id, **body)
 
         def handle_conflict(e: LakeFSException):
             if not (isinstance(e, ConflictException) and exist_ok):
@@ -55,7 +57,7 @@ class Tag(Reference):
             return None
 
         with api_exception_handler(handle_conflict):
-            self._client.sdk_client.tags_api.create_tag(self.repo_id, tag_creation, **kwargs)
+            self._client.sdk_client.tags_api.create_tag(self.repo_id, tag_creation, **request)
 
         return self
 
