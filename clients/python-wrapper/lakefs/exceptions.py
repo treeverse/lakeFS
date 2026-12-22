@@ -9,6 +9,14 @@ import logging
 
 import lakefs_sdk.exceptions
 from urllib3 import HTTPResponse
+from urllib3.exceptions import (
+    ConnectTimeoutError,
+    HTTPError,
+    MaxRetryError,
+    NewConnectionError,
+    ReadTimeoutError,
+    TimeoutError as Urllib3TimeoutError,
+)
 
 
 class LakeFSException(Exception):
@@ -144,6 +152,33 @@ class TransactionException(LakeFSException):
     """
 
 
+class RequestTimeoutException(LakeFSException):
+    """
+    Raised when a request to the lakeFS server times out, for example when it exceeds ``_request_timeout``.
+
+    The exception raised is always one of the subclasses below. Each of them also subclasses the urllib3 exception it
+    replaces, so code that catches the urllib3 exception keeps working.
+    """
+
+
+class ReadTimeoutException(RequestTimeoutException, ReadTimeoutError):  # pylint: disable=too-many-ancestors
+    """
+    The server did not respond in time
+    """
+
+
+class ConnectTimeoutException(RequestTimeoutException, ConnectTimeoutError):
+    """
+    Connecting to the server took too long
+    """
+
+
+class MaxRetryTimeoutException(RequestTimeoutException, MaxRetryError):  # pylint: disable=too-many-ancestors
+    """
+    The request was retried until no retries were left, and the last attempt timed out
+    """
+
+
 _STATUS_CODE_TO_EXCEPTION: dict[int,  type[ServerException]] = {
     http.HTTPStatus.BAD_REQUEST.value: BadRequestException,
     http.HTTPStatus.UNAUTHORIZED.value: NotAuthorizedException,
@@ -155,10 +190,29 @@ _STATUS_CODE_TO_EXCEPTION: dict[int,  type[ServerException]] = {
 }
 
 
+def _to_timeout_exception(e: HTTPError) -> Optional[RequestTimeoutException]:
+    """
+    Convert a urllib3 timeout to the matching lakeFS exception. Returns None if the error is not a timeout.
+    """
+    cause = e.reason if isinstance(e, MaxRetryError) else e
+    # In urllib3 < 2.0 a refused connection (NewConnectionError) is a ConnectTimeoutError
+    if not isinstance(cause, Urllib3TimeoutError) or isinstance(cause, NewConnectionError):
+        return None
+
+    if isinstance(e, MaxRetryError):
+        return MaxRetryTimeoutException(e.pool, e.url or "", e.reason)
+    if isinstance(e, ReadTimeoutError):
+        # The urllib3 constructor adds the pool to the message again
+        return ReadTimeoutException(e.pool, e.url or "", str(e).removeprefix(f"{e.pool}: "))
+    if isinstance(e, ConnectTimeoutError):
+        return ConnectTimeoutException(*e.args)
+    return None
+
+
 @contextmanager
 def api_exception_handler(custom_handler: Optional[Callable[[LakeFSException], LakeFSException]] = None):
     """
-    Context that converts lakefs_sdk API exceptions to LakeFS exceptions and handles them.
+    Context that converts lakefs_sdk API exceptions and request timeouts to LakeFS exceptions and handles them.
 
     :param custom_handler: Optional handler which can be used to provide custom behavior for specific exceptions.
         If custom_handler returns an exception, this function will raise the exception at the end of the
@@ -179,6 +233,11 @@ def api_exception_handler(custom_handler: Optional[Callable[[LakeFSException], L
 
         if lakefs_ex is not None:
             raise lakefs_ex from e
+    except HTTPError as e:
+        timeout_ex = _to_timeout_exception(e)
+        if timeout_ex is None:
+            raise
+        raise timeout_ex from e
 
 
 def handle_http_error(resp: HTTPResponse) -> None:
