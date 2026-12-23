@@ -67,6 +67,18 @@ var fsDownloadCmd = &cobra.Command{
 			return
 		}
 
+		// A recursive download builds destinations from server-supplied keys, so every write goes
+		// through a root opened on dest.
+		if err := os.MkdirAll(dest, os.ModePerm); err != nil {
+			DieErr(err)
+		}
+		root, err := os.OpenRoot(dest)
+		if err != nil {
+			DieErr(err)
+		}
+		defer func() { _ = root.Close() }()
+		downloader.TargetRoot = root
+
 		// setup progress writer
 		pw := newDownloadProgressWriter(syncFlags.NoProgress)
 		// ProgressRender start render progress and return callback waiting for the progress to finish.
@@ -130,7 +142,12 @@ var fsDownloadCmd = &cobra.Command{
 					pw.AppendTracker(tracker)
 					tracker.Start()
 
-					dest := filepath.Join(dest, objInfo.relPath)
+					name := filepath.FromSlash(objInfo.relPath)
+					if !filepath.IsLocal(name) {
+						tracker.MarkAsErrored()
+						DieFmt("object %s: path leaves the download directory", src.String())
+					}
+					dest := filepath.Clean(name)
 					err := downloader.DownloadWithObjectInfo(ctx, src, dest, tracker, objInfo.objectStat)
 					if err != nil {
 						tracker.MarkAsErrored()

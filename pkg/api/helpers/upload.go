@@ -241,8 +241,10 @@ func (u *presignUpload) getPartUploadURL(ctx context.Context, mpu *apigen.Presig
 	return resp.JSON200.PresignedUrl, nil
 }
 
-const amzDateFormat = "20060102T150405Z"
-const presignedURLExpirationBuffer = 15 * time.Second
+const (
+	amzDateFormat                = "20060102T150405Z"
+	presignedURLExpirationBuffer = 15 * time.Second
+)
 
 // presignedURLExpired checks whether an S3 presigned URL has expired by parsing
 // the X-Amz-Date and X-Amz-Expires query parameters. Returns true if the URL

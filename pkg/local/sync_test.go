@@ -196,7 +196,7 @@ func TestSyncManager_download(t *testing.T) {
 			} else {
 				require.NoError(t, err)
 
-				localPath := fmt.Sprintf("%s%c%s", testFolderPath, os.PathSeparator, tt.Path) // Have to build manually due to Clean
+				localPath := filepath.Join(testFolderPath, tt.Path)
 				stat, err := os.Stat(localPath)
 				require.NoError(t, err)
 
@@ -315,8 +315,10 @@ func TestSyncManager_upload(t *testing.T) {
 			if tt.Permissions != nil {
 				mode = tt.Permissions.Mode
 			}
-			localPath := fmt.Sprintf("%s%c%s", testFolderPath, os.PathSeparator, tt.Path) // Have to build manually due to Clean
-			isDir := strings.HasSuffix(localPath, uri.PathSeparator)
+			localPath := filepath.Join(testFolderPath, tt.Path)
+			// A key ending in a separator is a directory marker; Join drops the separator, so read
+			// that from the key itself.
+			isDir := strings.HasSuffix(tt.Path, uri.PathSeparator)
 			if isDir {
 				require.NoError(t, os.Mkdir(localPath, mode))
 			} else {

@@ -1,13 +1,13 @@
 package cmd
 
 import (
+	"net/http"
+	"time"
+
 	"github.com/spf13/cobra"
 	"github.com/treeverse/lakefs/pkg/api/apigen"
 	"github.com/treeverse/lakefs/pkg/api/apiutil"
 	"github.com/treeverse/lakefs/pkg/cmdutils"
-
-	"net/http"
-	"time"
 )
 
 var authUsersList = &cobra.Command{

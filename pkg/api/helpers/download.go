@@ -2,8 +2,10 @@ package helpers
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -15,6 +17,7 @@ import (
 	"github.com/jedib0t/go-pretty/v6/progress"
 	"github.com/treeverse/lakefs/pkg/api/apigen"
 	"github.com/treeverse/lakefs/pkg/api/apiutil"
+	"github.com/treeverse/lakefs/pkg/fileutil"
 	"github.com/treeverse/lakefs/pkg/logging"
 	"github.com/treeverse/lakefs/pkg/stats"
 	"github.com/treeverse/lakefs/pkg/uri"
@@ -50,6 +53,9 @@ type Downloader struct {
 	PartSize            int64
 	SkipNonRegularFiles bool
 	SymlinkSupport      bool
+	// TargetRoot resolves download destinations.  An *os.Root confines them to its tree and takes
+	// destinations relative to it.
+	TargetRoot fileutil.Dir
 }
 
 type downloadPart struct {
@@ -77,6 +83,7 @@ func NewDownloader(client *apigen.ClientWithResponses, preSign bool) *Downloader
 		PartSize:            DefaultDownloadPartSize,
 		SkipNonRegularFiles: false,
 		SymlinkSupport:      false,
+		TargetRoot:          fileutil.UnconfinedDir(),
 	}
 }
 
@@ -88,13 +95,14 @@ func (d *Downloader) downloadObjectCore(ctx context.Context, src uri.URI, dst st
 	}
 
 	// delete destination file if it exists
-	if err := os.Remove(dst); err != nil && !os.IsNotExist(err) {
+	if err := d.TargetRoot.Remove(dst); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("failed to remove existing destination file '%s': %w", dst, err)
 	}
 
-	// create destination dir if needed
-	dir := filepath.Dir(dst)
-	_ = os.MkdirAll(dir, os.ModePerm)
+	// create destination dir if needed, leaving a failure to surface from the write below
+	if parent := filepath.Dir(dst); parent != "." && parent != "" {
+		_ = d.TargetRoot.MkdirAll(parent, os.ModePerm)
+	}
 
 	// If symlink support is enabled, check if the object is a symlink and create it if so
 	if d.SymlinkSupport && objectStat != nil {
@@ -109,7 +117,7 @@ func (d *Downloader) downloadObjectCore(ctx context.Context, src uri.URI, dst st
 				return nil
 			}
 			// Create symlink instead of downloading file content
-			return os.Symlink(symlinkTarget, dst)
+			return d.TargetRoot.Symlink(symlinkTarget, dst)
 		}
 		// fallthrough to download the object
 	}
@@ -169,7 +177,7 @@ func (d *Downloader) downloadPresignMultipart(ctx context.Context, src uri.URI, 
 		tracker.UpdateTotal(size)
 	}
 
-	f, err := os.Create(dst)
+	f, err := d.TargetRoot.Create(dst)
 	if err != nil {
 		return err
 	}
@@ -303,7 +311,7 @@ func (d *Downloader) downloadObject(ctx context.Context, src uri.URI, dst string
 		}
 
 		// create and copy object content
-		f, err := os.Create(dst)
+		f, err := d.TargetRoot.Create(dst)
 		if err != nil {
 			return backoff.Permanent(err)
 		}

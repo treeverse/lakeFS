@@ -2,9 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
-	"io"
 	"net/http"
-	"os"
 
 	"github.com/spf13/cobra"
 	"github.com/treeverse/lakefs/pkg/api/apigen"
@@ -38,19 +36,13 @@ Example configuration file:
 	Run: func(cmd *cobra.Command, args []string) {
 		u := MustParseRepoURI("repository URI", args[0])
 		filename := Must(cmd.Flags().GetString(filenameFlagName))
-		var reader io.ReadCloser
-		var err error
-		if filename == "-" {
-			reader = os.Stdin
-		} else {
-			reader, err = os.Open(filename)
-			if err != nil {
-				DieErr(err)
-			}
-			defer func() {
-				_ = reader.Close()
-			}()
+		reader, err := OpenPathOrStdin(filename)
+		if err != nil {
+			DieErr(err)
 		}
+		defer func() {
+			_ = reader.Close()
+		}()
 		var body apigen.SetGCRulesJSONRequestBody
 		err = json.NewDecoder(reader).Decode(&body)
 		if err != nil {

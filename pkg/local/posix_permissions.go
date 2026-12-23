@@ -17,6 +17,31 @@ const (
 	DefaultFilePermissions = 0o100666
 )
 
+// POSIX special mode bits, spelled out rather than taken from syscall so that this file builds
+// on every platform.
+const (
+	posixSetuid = 0o4000
+	posixSetgid = 0o2000
+	posixSticky = 0o1000
+)
+
+// posixFileMode converts a raw POSIX st_mode, which is what POSIXPermissions.Mode carries, into
+// the os.FileMode form os.Chmod and friends expect.  The file type bits are dropped and the
+// special bits are moved to their os.FileMode positions.
+func posixFileMode(mode os.FileMode) os.FileMode {
+	fileMode := mode.Perm()
+	if mode&posixSetuid != 0 {
+		fileMode |= os.ModeSetuid
+	}
+	if mode&posixSetgid != 0 {
+		fileMode |= os.ModeSetgid
+	}
+	if mode&posixSticky != 0 {
+		fileMode |= os.ModeSticky
+	}
+	return fileMode
+}
+
 var (
 	// umask - internal, init only once. Use only via GetDefaultPermissions call
 	umask = -1
@@ -55,6 +80,30 @@ func GetDefaultPermissions(isDir bool) POSIXPermissions {
 		POSIXOwnership: *defaultOwnership,
 		Mode:           os.FileMode(mode), //nolint:gosec
 	}
+}
+
+// chmodBestEffort applies mode, giving up the setgid bit and then any other special bit if the
+// platform refuses them.  Failing instead would not preserve those bits: chmod drops what the
+// caller may not set and reports success, so no platform ever wrote setgid for a file whose group
+// the caller is outside.  Refusing would only turn a checkout that used to complete into one that
+// aborts partway.  Setgid goes first because it alone carries that group restriction, which keeps
+// any setuid or sticky bit the platform does allow.  The retries key off the refusal rather than
+// off an OS, so they cover the BSDs too and never run where the first call already succeeds, as on
+// Linux.
+func chmodBestEffort(mode os.FileMode, chmod func(os.FileMode) error) error {
+	err := chmod(mode)
+	if err == nil {
+		return err
+	}
+	for _, fallback := range []os.FileMode{mode &^ os.ModeSetgid, mode.Perm()} {
+		if fallback == mode {
+			continue
+		}
+		if chmod(fallback) == nil {
+			return nil
+		}
+	}
+	return err
 }
 
 // getPermissionFromStats - Get POSIX mode and ownership from object metadata, fallback to default permissions in case metadata doesn't exist

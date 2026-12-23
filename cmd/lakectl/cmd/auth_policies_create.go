@@ -2,9 +2,7 @@ package cmd
 
 import (
 	"encoding/json"
-	"io"
 	"net/http"
-	"os"
 
 	"github.com/spf13/cobra"
 	"github.com/treeverse/lakefs/pkg/api/apigen"
@@ -21,19 +19,13 @@ var authPoliciesCreate = &cobra.Command{
 		document := Must(cmd.Flags().GetString("statement-document"))
 		clt := getClient()
 
-		var err error
-		var fp io.ReadCloser
-		if document == "-" {
-			fp = os.Stdin
-		} else {
-			fp, err = os.Open(document)
-			if err != nil {
-				DieFmt("could not open policy document: %v", err)
-			}
-			defer func() {
-				_ = fp.Close()
-			}()
+		fp, err := OpenPathOrStdin(document)
+		if err != nil {
+			DieFmt("could not open policy document: %v", err)
 		}
+		defer func() {
+			_ = fp.Close()
+		}()
 
 		var doc StatementDoc
 		err = json.NewDecoder(fp).Decode(&doc)

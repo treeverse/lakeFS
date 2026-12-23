@@ -448,6 +448,16 @@ func (d *deleteOnClose) Close() error {
 	return d.File.Close()
 }
 
+// OpenPathOrStdin returns a reader for the given path, or stdin when the path is "-".  Use it in
+// preference to OpenByPath unless the reader has to be seekable: stdin is read as it arrives
+// rather than buffered through a temporary file.
+func OpenPathOrStdin(path string) (io.ReadCloser, error) {
+	if path == StdinFileName {
+		return io.NopCloser(os.Stdin), nil
+	}
+	return os.Open(path)
+}
+
 // OpenByPath returns a reader from the given path.
 // If the path is "-", it consumes Stdin and
 // opens a readable copy that is either deleted (POSIX) or will delete itself on close

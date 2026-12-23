@@ -38,7 +38,6 @@ var identityCmd = &cobra.Command{
 			Email        string
 			CreationDate int64
 		}{UserID: id, CreationDate: CreationDate, Email: email})
-
 	},
 }
 
