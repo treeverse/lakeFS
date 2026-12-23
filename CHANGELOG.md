@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.89.1
+
+### Security Fixes
+
+- `lakectl fs download --recursive` and `lakectl local` no longer write outside the target directory when an object key contains `..` or a symlink leads out of it ([GHSA-fv58-rqwh-wff5](https://github.com/treeverse/lakeFS/security/advisories/GHSA-fv58-rqwh-wff5))
+
 ## v1.89.0
 
 ### Security Fixes
