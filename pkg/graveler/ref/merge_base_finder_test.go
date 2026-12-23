@@ -183,6 +183,30 @@ func TestFindMergeBase(t *testing.T) {
 			Expected: []string{"c2"},
 		},
 		{
+			Name: "branch merged into both sides",
+			// I---M1---R
+			//  \ /
+			//   A
+			//  / \
+			// I---M2
+			//
+			// 'a' was merged into both 'm1' and 'm2', which also have 'i' as a parent.
+			// 'a' is the best common ancestor of 'r' and 'm2', not 'i'.
+			Left:  "r",
+			Right: "m2",
+			Getter: func() *MockCommitGetter {
+				i := &graveler.Commit{Message: "i", Parents: []graveler.CommitID{}}
+				a := &graveler.Commit{Message: "a", Parents: []graveler.CommitID{"i"}}
+				m1 := &graveler.Commit{Message: "m1", Parents: []graveler.CommitID{"i", "a"}}
+				m2 := &graveler.Commit{Message: "m2", Parents: []graveler.CommitID{"i", "a"}}
+				r := &graveler.Commit{Message: "r", Parents: []graveler.CommitID{"m1"}}
+				return newReader(map[graveler.CommitID]*graveler.Commit{
+					"i": i, "a": a, "m1": m1, "m2": m2, "r": r,
+				})
+			},
+			Expected: []string{"a"},
+		},
+		{
 			Name: "merges in history (from git core tests)",
 			// E---D---C---B---A
 			// \"-_         \   \
