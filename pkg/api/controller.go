@@ -4700,7 +4700,7 @@ func (c *Controller) GetObject(w http.ResponseWriter, r *http.Request, repositor
 
 	// check ETag if not modified in request
 	// Not using swag.StringValue to catch edge case where eTag == ""
-	if params.IfNoneMatch != nil && *params.IfNoneMatch == eTag {
+	if params.IfNoneMatch != nil && httputil.ETag(*params.IfNoneMatch) == eTag {
 		w.WriteHeader(http.StatusNotModified)
 		return
 	}
