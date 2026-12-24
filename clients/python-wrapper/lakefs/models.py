@@ -5,7 +5,7 @@ Module containing all of lakeFS data models
 from __future__ import annotations
 
 from datetime import datetime
-from typing import List, Optional, Literal
+from typing import Any, List, Optional, Literal
 
 from lakefs.namedtuple import LenientNamedTuple
 
@@ -117,3 +117,17 @@ class RepositoryProperties(LenientNamedTuple):
     default_branch: str
     storage_namespace: str
     storage_id: str
+
+
+def split_body_kwargs(model: Any, kwargs: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
+    """
+    Split keyword arguments between a lakefs-sdk request body model and the API call that sends it
+
+    :param model: The lakefs-sdk request body model class
+    :param kwargs: The keyword arguments to split
+    :return: The arguments named by a field of the model (by name or alias), and all other arguments
+    """
+    names = set(model.__fields__) | {field.alias for field in model.__fields__.values()}
+    body = {k: v for k, v in kwargs.items() if k in names}
+    request = {k: v for k, v in kwargs.items() if k not in names}
+    return body, request

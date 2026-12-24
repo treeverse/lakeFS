@@ -4,7 +4,7 @@ Module containing lakeFS reference implementation
 
 from __future__ import annotations
 
-from typing import Any, Optional, Generator, Union, TYPE_CHECKING, overload
+from typing import Optional, Generator, Union, TYPE_CHECKING, overload
 
 from typing_extensions import deprecated
 
@@ -12,7 +12,7 @@ from lakefs._decorators import renamed_parameters_overloaded
 
 import lakefs_sdk
 
-from lakefs.models import Commit, Change, CommonPrefix, ObjectInfo, _OBJECT
+from lakefs.models import Commit, Change, CommonPrefix, ObjectInfo, _OBJECT, split_body_kwargs
 from lakefs.client import Client, _BaseLakeFSObject
 from lakefs.exceptions import api_exception_handler
 from lakefs.getter import repository_for
@@ -222,20 +222,6 @@ def generate_listing(func, *args, max_amount: Optional[int] = None, **kwargs):
                     max_amount -= 1
                     if max_amount <= 0:
                         return
-
-
-def split_body_kwargs(model: Any, kwargs: dict[str, Any]) -> tuple[dict[str, Any], dict[str, Any]]:
-    """
-    Split keyword arguments between a lakefs-sdk request body model and the API call that sends it
-
-    :param model: The lakefs-sdk request body model class
-    :param kwargs: The keyword arguments to split
-    :return: The arguments named by a field of the model (by name or alias), and all other arguments
-    """
-    names = set(model.__fields__) | {field.alias for field in model.__fields__.values()}
-    body = {k: v for k, v in kwargs.items() if k in names}
-    request = {k: v for k, v in kwargs.items() if k not in names}
-    return body, request
 
 
 ReferenceType = Union[str, Reference, Commit]
