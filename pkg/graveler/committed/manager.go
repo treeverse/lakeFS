@@ -225,7 +225,7 @@ func (c *committedManager) Import(ctx context.Context, storageID graveler.Storag
 	defer destIt.Close()
 	mctx := mergeContext{
 		destIt:        destIt,
-		strategy:      graveler.MergeStrategyNone,
+		strategy:      graveler.MergeStrategySrc, // An imported object replaces the exact destination key.
 		storageID:     storageID,
 		ns:            ns,
 		destinationID: destination,
