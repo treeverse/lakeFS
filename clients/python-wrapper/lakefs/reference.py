@@ -168,11 +168,10 @@ class Reference(_BaseLakeFSObject):
         :param destination_branch: The merge destination (either ID or branch object)
         :param kwargs: Merge parameters (fields of ``lakefs_sdk.Merge`` such as ``message`` or ``allow_empty``),
             and additional Keyword Arguments to send to the server (such as ``_request_timeout``).
-            A request that exceeds ``_request_timeout`` raises ``urllib3.exceptions.ReadTimeoutError``,
-            which is not a ``LakeFSException``
         :return: The reference id of the merge commit
         :raise NotFoundException: if reference by this id does not exist, or branch doesn't exist
         :raise NotAuthorizedException: if user is not authorized to perform this operation
+        :raise RequestTimeoutException: if the request times out
         :raise ServerException: for any other errors
         """
         branch_id = destination_branch if isinstance(destination_branch, str) else destination_branch.id

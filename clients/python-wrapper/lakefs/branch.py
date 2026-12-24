@@ -197,12 +197,11 @@ class Branch(_BaseBranch):
             return the existing branch without creating a new one
         :param kwargs: Branch creation parameters (fields of ``lakefs_sdk.BranchCreation`` such as ``hidden``),
             and additional Keyword Arguments to send to the server (such as ``_request_timeout``).
-            A request that exceeds ``_request_timeout`` raises ``urllib3.exceptions.ReadTimeoutError``,
-            which is not a ``LakeFSException``
         :return: The lakeFS SDK object representing the branch
         :raise NotFoundException: if repo, branch or source reference id does not exist
         :raise ConflictException: if branch already exists and exist_ok is False
         :raise NotAuthorizedException: if user is not authorized to perform this operation
+        :raise RequestTimeoutException: if the request times out
         :raise ServerException: for any other errors
         """
 
@@ -240,12 +239,11 @@ class Branch(_BaseBranch):
         :param metadata: Metadata to attach to the commit
         :param kwargs: Commit creation parameters (fields of ``lakefs_sdk.CommitCreation`` such as ``allow_empty``),
             and additional Keyword Arguments to send to the server (such as ``_request_timeout``).
-            A request that exceeds ``_request_timeout`` raises ``urllib3.exceptions.ReadTimeoutError``,
-            which is not a ``LakeFSException``
         :return: The new reference after the commit
         :raise NotFoundException: if branch by this id does not exist
         :raise ForbiddenException: if commit is not allowed on this branch
         :raise NotAuthorizedException: if user is not authorized to perform this operation
+        :raise RequestTimeoutException: if the request times out
         :raise ServerException: for any other errors
         """
         creation_kwargs, request_kwargs = split_body_kwargs(lakefs_sdk.CommitCreation, kwargs)
