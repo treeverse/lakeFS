@@ -580,13 +580,6 @@ jobs:
           name: spark-apps
           path: test/spark/app/target/
 
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: 3.11
-          cache: 'pip'
-      - run: pip install -r ./test/spark/requirements.txt
-
       - name: Generate uniquifying value
         id: unique
         run: echo "value=$RANDOM" >> $GITHUB_OUTPUT
@@ -607,7 +600,7 @@ jobs:
         timeout-minutes: 8
         working-directory: test/spark
         run: |
-          python ./run-test.py \
+          bash ./run-test.sh \
             --storage_namespace s3://esti-system-testing/${{ github.run_number }}-${{ matrix.spark.repo_suffix }}-gw/${{ steps.unique.outputs.value }} \
             --repository gateway-test-${{ matrix.spark.repo_suffix }} \
             --sonnet_jar ${{ matrix.spark.sonnet_jar }}
@@ -621,7 +614,7 @@ jobs:
         timeout-minutes: 8
         working-directory: test/spark
         run: |
-          python ./run-test.py \
+          bash ./run-test.sh \
             --storage_namespace s3://esti-system-testing/${{ github.run_number }}-${{ matrix.spark.repo_suffix }}-lakefsfs/${{ steps.unique.outputs.value }} \
             --repository lakefsfs-test-spark \
             --sonnet_jar ${{ matrix.spark.sonnet_jar }} \
@@ -639,7 +632,7 @@ jobs:
         timeout-minutes: 8
         working-directory: test/spark
         run: |
-          python ./run-test.py \
+          bash ./run-test.sh \
             --storage_namespace s3://esti-system-testing/${{ github.run_number }}-${{ matrix.spark.repo_suffix }}-gw-redirect/${{ steps.unique.outputs.value }} \
             --repository gateway-redirect-test-${{ matrix.spark.repo_suffix }} \
             --sonnet_jar ${{ matrix.spark.sonnet_jar }} \
@@ -653,7 +646,7 @@ jobs:
         timeout-minutes: 8
         working-directory: test/spark
         run: |
-          python ./run-test.py \
+          bash ./run-test.sh \
             --storage_namespace s3://esti-system-testing/${{ github.run_number }}-${{ matrix.spark.repo_suffix }}-presigned/${{ steps.unique.outputs.value }} \
             --repository thick-client-presigned-test \
             --sonnet_jar ${{ matrix.spark.sonnet_jar }} \
