@@ -6883,3 +6883,121 @@ func TestController_UploadObject_ErrorHandling(t *testing.T) {
 		require.NotNil(t, resp.JSON412, "should have precondition failed response")
 	})
 }
+
+func TestController_UploadPartCopy(t *testing.T) {
+	clt, deps := setupClientWithAdmin(t)
+	ctx := t.Context()
+
+	repo := testUniqueRepoName()
+	repoNS := onBlock(deps, "repo-ns")
+	_, err := deps.catalog.CreateRepository(ctx, repo, config.SingleBlockstoreID, repoNS, "main", false)
+	require.NoError(t, err)
+
+	// 1. Imported object living in an external namespace (catalog.AddressTypeFull)
+	extNS := onBlock(deps, "external-import-ns")
+	importedFullAddr := extNS + "/imported-part.bin"
+	importedPayload := []byte("0123456789-imported")
+	_, err = deps.blocks.Put(ctx, block.ObjectPointer{
+		StorageID:        config.SingleBlockstoreID,
+		StorageNamespace: extNS,
+		IdentifierType:   block.IdentifierTypeFull,
+		Identifier:       importedFullAddr,
+	}, int64(len(importedPayload)), bytes.NewReader(importedPayload), block.PutOpts{})
+	require.NoError(t, err)
+
+	testutil.Must(t, deps.catalog.CreateEntry(ctx, repo, "main", catalog.DBEntry{
+		Path:            "src/imported",
+		PhysicalAddress: importedFullAddr,
+		AddressType:     catalog.AddressTypeFull,
+		CreationDate:    time.Now(),
+		Size:            int64(len(importedPayload)),
+		Checksum:        "importedchecksum",
+	}))
+
+	// 2. Native relative object living inside repoNS (catalog.AddressTypeRelative)
+	relPayload := []byte("-relative-tail")
+	relBlob, err := upload.WriteBlob(ctx, deps.blocks, block.ObjectPointer{
+		StorageID:        config.SingleBlockstoreID,
+		StorageNamespace: repoNS,
+		IdentifierType:   block.IdentifierTypeRelative,
+		Identifier:       upload.DefaultPathProvider.NewPath(),
+	}, bytes.NewReader(relPayload), int64(len(relPayload)), block.PutOpts{})
+	require.NoError(t, err)
+
+	testutil.Must(t, deps.catalog.CreateEntry(ctx, repo, "main", catalog.DBEntry{
+		Path:            "src/relative",
+		PhysicalAddress: relBlob.PhysicalAddress,
+		AddressType:     catalog.AddressTypeRelative,
+		CreationDate:    time.Now(),
+		Size:            relBlob.Size,
+		Checksum:        relBlob.Checksum,
+	}))
+
+	dstPath := "dst/assembled.bin"
+	dstRelAddr, err := deps.catalog.GetAddressWithSignature(repo, "main", dstPath)
+	require.NoError(t, err)
+	qk, err := deps.blocks.ResolveNamespace(config.SingleBlockstoreID, repoNS, dstRelAddr, block.IdentifierTypeRelative)
+	require.NoError(t, err)
+	dstObj := block.ObjectPointer{
+		StorageID:        config.SingleBlockstoreID,
+		StorageNamespace: repoNS,
+		IdentifierType:   block.IdentifierTypeRelative,
+		Identifier:       dstRelAddr,
+	}
+	mpuResp, err := deps.blocks.CreateMultiPartUpload(ctx, dstObj, nil, block.CreateMultiPartUploadOpts{})
+	require.NoError(t, err)
+
+	makeCopyBody := func(srcPath string, rng *string) apigen.UploadPartCopyJSONRequestBody {
+		var body apigen.UploadPartCopyJSONRequestBody
+		body.PhysicalAddress = qk.Format()
+		body.CopySource.Repository = repo
+		body.CopySource.Ref = "main"
+		body.CopySource.Path = srcPath
+		body.CopySource.Range = rng
+		return body
+	}
+
+	// Part 1: full copy from imported AddressTypeFull source
+	resp1, err := clt.UploadPartCopyWithResponse(ctx, repo, "main", mpuResp.UploadID, 1, &apigen.UploadPartCopyParams{
+		Path: dstPath,
+	}, makeCopyBody("src/imported", nil))
+	require.NoError(t, err)
+	require.Equal(t, http.StatusNoContent, resp1.StatusCode())
+	etag1 := resp1.HTTPResponse.Header.Get("ETag")
+	require.NotEmpty(t, etag1)
+
+	// Part 2: byte-range copy from imported AddressTypeFull source
+	rng := "bytes=0-9"
+	resp2, err := clt.UploadPartCopyWithResponse(ctx, repo, "main", mpuResp.UploadID, 2, &apigen.UploadPartCopyParams{
+		Path: dstPath,
+	}, makeCopyBody("src/imported", &rng))
+	require.NoError(t, err)
+	require.Equal(t, http.StatusNoContent, resp2.StatusCode())
+	etag2 := resp2.HTTPResponse.Header.Get("ETag")
+	require.NotEmpty(t, etag2)
+
+	// Part 3: copy from relative AddressTypeRelative source
+	resp3, err := clt.UploadPartCopyWithResponse(ctx, repo, "main", mpuResp.UploadID, 3, &apigen.UploadPartCopyParams{
+		Path: dstPath,
+	}, makeCopyBody("src/relative", nil))
+	require.NoError(t, err)
+	require.Equal(t, http.StatusNoContent, resp3.StatusCode())
+	etag3 := resp3.HTTPResponse.Header.Get("ETag")
+	require.NotEmpty(t, etag3)
+
+	_, err = deps.blocks.CompleteMultiPartUpload(ctx, dstObj, mpuResp.UploadID, &block.MultipartUploadCompletion{
+		Part: []block.MultipartPart{
+			{ETag: etag1, PartNumber: 1},
+			{ETag: etag2, PartNumber: 2},
+			{ETag: etag3, PartNumber: 3},
+		},
+	})
+	require.NoError(t, err)
+
+	rdr, err := deps.blocks.Get(ctx, dstObj)
+	require.NoError(t, err)
+	defer func() { _ = rdr.Close() }()
+	gotBytes, err := io.ReadAll(rdr)
+	require.NoError(t, err)
+	require.Equal(t, "0123456789-imported0123456789-relative-tail", string(gotBytes))
+}

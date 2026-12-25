@@ -418,7 +418,7 @@ func (c *Controller) UploadPartCopy(w http.ResponseWriter, r *http.Request,
 	srcObjectRef := block.ObjectPointer{
 		StorageID:        srcRepo.StorageID,
 		StorageNamespace: srcRepo.StorageNamespace,
-		IdentifierType:   block.IdentifierTypeRelative,
+		IdentifierType:   srcEntry.AddressType.ToIdentifierType(),
 		Identifier:       srcEntry.PhysicalAddress,
 	}
 	var etag string
