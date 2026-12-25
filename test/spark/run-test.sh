@@ -92,12 +92,7 @@ lakefs_access_key='AKIAIOSFODNN7EXAMPLE'
 lakefs_secret_key='wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'
 
 # "docker compose up -d" returns once lakefs-setup has started. Wait for it to finish creating the credentials.
-setup_exit_code=$(docker wait "$(docker compose ps -a -q lakefs-setup)")
-if [[ "$setup_exit_code" -ne 0 ]]; then
-    echo "lakeFS setup failed with exit code ${setup_exit_code}" >&2
-    docker compose logs lakefs-setup >&2
-    exit 1
-fi
+docker wait "$(docker compose ps -a -q lakefs-setup)"
 
 docker compose exec -T lakefs lakectl repo create "lakefs://${repository}" "$storage_namespace"
 docker compose exec -T lakefs lakectl fs upload \
