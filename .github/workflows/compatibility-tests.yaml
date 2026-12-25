@@ -357,7 +357,7 @@ jobs:
     name: Notify slack on workflow failures
     needs: [compatibility-checks-client, compatibility-checks-server]
     runs-on: ubuntu-24.04
-    if: ${{ always() && contains(needs.*.result, 'failure') }}
+    if: false # temporary test branch, don't notify
     steps:
       - name: slack-send
         uses: slackapi/slack-github-action@v4.0.0
