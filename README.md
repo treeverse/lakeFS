@@ -113,10 +113,6 @@ The license permits free use, modification, and redistribution for non-productio
 Each version becomes available under the Apache License, Version 2.0 four years after its release.
 See the [license FAQ](https://lakefs.io/blog/lakefs-business-source-license) for guidance and examples, or contact [sales@lakefs.io](mailto:sales@lakefs.io) for alternative licensing arrangements.
 
-
-Treeverse considers that any sharing of source code with an AI agent, and any output an AI agent generates based on our source code, without the appropriate notices or attribution requirements, violates the terms of the license to which this source code is subject. 
-We also do not consider AI provider guardrails as sufficient to prevent copyright infringement. Treeverse reserves all of its rights to pursue legal action against any party that inputs LakeFS code into an AI agent.
-
 ## Who Uses lakeFS?
 
 lakeFS is used by numerous companies, including those below. _If you use lakeFS and would like to be included here please open a PR._
