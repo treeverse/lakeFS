@@ -9,7 +9,12 @@
   dropping them (#10622)
 - Raise `RequestTimeoutException`, a `LakeFSException`, when a request times
   out.  It also subclasses the urllib3 exception that was raised before, so
-  existing handlers for that exception still catch it (#10630)
+  existing handlers for that exception still catch it (#10630).  Two cases
+  differ:
+  - Object uploads that time out still raise the urllib3 exception (#10659)
+  - A timeout while a transaction commits or merges raises
+    `TransactionException`, which handlers for the urllib3 exception do not
+    catch
 
 :warning: Breaking changes:
 
