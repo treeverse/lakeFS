@@ -7,6 +7,11 @@
 - Send request options such as `_request_timeout` from `Branch.create`,
   `Branch.commit` and `Reference.merge_into` to the server instead of
   dropping them (#10622)
+- Raise `RequestTimeoutException`, a `LakeFSException`, when a request times
+  out.  It also subclasses the urllib3 exception that was raised before, so
+  existing handlers for that exception still catch it (#10630).  Object
+  uploads don't go through this handler yet, so an upload that times out
+  still raises the urllib3 exception (#10659)
 
 :warning: Breaking changes:
 
