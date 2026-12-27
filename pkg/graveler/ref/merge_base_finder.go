@@ -44,6 +44,12 @@ func FindMergeBase(ctx context.Context, getter CommitGetter, repository *gravele
 		}
 		cr = heap.Pop(&queue).(*graveler.CommitRecord)
 		commitFlags := reached[cr.CommitID]
+		if commitFlags&fromLeft != 0 && commitFlags&fromRight != 0 {
+			// commit was reached from both left and right nodes. Commits are popped by descending
+			// generation, so all of its descendants were already handled and no other common
+			// ancestor that descends from it remains in the queue.
+			return cr.Commit, nil
+		}
 		for _, parent := range cr.Parents {
 			if _, exist := reached[parent]; !exist {
 				// parent commit is queued only if it was not handled before. Otherwise, it and
@@ -54,14 +60,10 @@ func FindMergeBase(ctx context.Context, getter CommitGetter, repository *gravele
 				}
 			}
 			// mark the parent with the flag values from its descendents. This is done regardless
-			// of whether this parent commit is being queued in the current iteration or not. In
-			// both cases, if the 'reached' update signifies it was reached from both left and
-			// right nodes - it is the requested parent node
+			// of whether this parent commit is being queued in the current iteration or not.
+			// The parent is checked for being reached from both sides only when it is popped,
+			// after all of its descendants were handled.
 			reached[parent] |= commitFlags
-			if reached[parent]&fromLeft != 0 && reached[parent]&fromRight != 0 {
-				// commit was reached from both left and right nodes
-				return getter.GetCommit(ctx, repository, parent)
-			}
 		}
 	}
 }
