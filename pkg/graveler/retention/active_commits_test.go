@@ -183,6 +183,16 @@ func TestActiveCommits(t *testing.T) {
 		headsRetentionDays map[graveler.CommitID]int32
 		expectedActiveIDs  []string
 	}{
+		"fork_reached_first_from_expired_branch": {
+			commits: map[graveler.CommitID]testCommit{
+				"base":   newTestCommit(40),
+				"fork":   newTestCommit(30, "base"),
+				"head-a": newTestCommit(20, "fork"),
+				"head-b": newTestCommit(1, "fork"),
+			},
+			headsRetentionDays: map[graveler.CommitID]int32{"head-a": 7, "head-b": 7},
+			expectedActiveIDs:  []string{"head-a", "head-b", "fork"},
+		},
 		"two_branches": {
 			commits: map[graveler.CommitID]testCommit{
 				"a": newTestCommit(15),

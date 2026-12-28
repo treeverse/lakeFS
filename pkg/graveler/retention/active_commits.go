@@ -231,13 +231,6 @@ func GetGarbageCollectionCommits(ctx context.Context, startingPointIterator *GCS
 			// Start traversing the commit's ancestors (path):
 			for commitNode.MainParent != "" {
 				nextCommitID := graveler.CommitID(commitNode.MainParent)
-				if previousThreshold, ok := processed[nextCommitID]; ok && !previousThreshold.After(branchExpirationThreshold) {
-					// If the parent commit was already processed and its
-					// threshold was longer than the current threshold,
-					// i.e. the current threshold doesn't hold for it, stop
-					// processing it because the other path decision wins
-					break
-				}
 				createdAt := time.UnixMicro(commitNode.CreationUsecs)
 				if createdAt.After(branchExpirationThreshold) {
 					// If the current commit creation time is after the
@@ -246,6 +239,11 @@ func GetGarbageCollectionCommits(ctx context.Context, startingPointIterator *GCS
 					// after the threshold, or the first beyond the
 					// threshold. In either way, the PARENT is active.
 					activeMap[nextCommitID] = struct{}{}
+				}
+				// The incoming edge determines whether the parent is active.
+				// Only its ancestry can reuse a previous traversal.
+				if previousThreshold, ok := processed[nextCommitID]; ok && !previousThreshold.After(branchExpirationThreshold) {
+					break
 				}
 				// Continue down the rabbit hole.
 				commitNode, err = commitsMap.Get(ctx, nextCommitID)
