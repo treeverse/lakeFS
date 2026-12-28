@@ -7,6 +7,10 @@
 - Send request options such as `_request_timeout` from `Branch.create`,
   `Branch.commit` and `Reference.merge_into` to the server instead of
   dropping them (#10622)
+- Send request body fields such as `force`, `commit_overrides`,
+  `allow_empty` and `shallow` from `Tag.create`, `Branch.cherry_pick`,
+  `Branch.reset_changes`, `Branch.revert` and `StoredObject.copy` to the
+  server instead of raising `ApiTypeError` (#10652)
 
 :warning: Breaking changes:
 

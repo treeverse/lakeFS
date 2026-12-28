@@ -33,7 +33,7 @@ from lakefs.exceptions import (
     InvalidRangeException,
 )
 from lakefs.getter import repository_for
-from lakefs.models import ObjectInfo
+from lakefs.models import ObjectInfo, split_body_kwargs
 if TYPE_CHECKING:
     from lakefs.repository import Repository
 
@@ -810,14 +810,16 @@ class StoredObject(_BaseLakeFSObject):
         :raise ServerException: for any other errors
         """
 
+        body, request = split_body_kwargs(lakefs_sdk.ObjectCopyCreation, kwargs)
+        body.setdefault("shallow", False)
         with api_exception_handler():
             object_copy_creation = lakefs_sdk.ObjectCopyCreation(src_ref=self._ref_id, src_path=self._path,
-                                                                  shallow=False)
+                                                                **body)
             self._client.sdk_client.objects_api.copy_object(repository=self.repo_id,
                                                             branch=destination_branch_id,
                                                             dest_path=destination_path,
                                                             object_copy_creation=object_copy_creation,
-                                                            **kwargs)
+                                                            **request)
 
         return WriteableObject(repo=self._repo, reference_id=destination_branch_id, path=destination_path,
                                client=self._client)
