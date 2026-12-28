@@ -73,3 +73,27 @@ func TestEnsureSetupComplete(t *testing.T) {
 		})
 	}
 }
+
+type slowShutter struct {
+	shutdownErr error
+	waited      time.Duration
+}
+
+func (s *slowShutter) Shutdown(ctx context.Context) error {
+	select {
+	case <-ctx.Done():
+		s.shutdownErr = ctx.Err()
+	case <-time.After(50 * time.Millisecond):
+		s.waited = 50 * time.Millisecond
+	}
+	return s.shutdownErr
+}
+
+func TestGracefulShutdownWaitsForServices(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	svc := &slowShutter{}
+	gracefulShutdown(ctx, svc)
+	require.NoError(t, svc.shutdownErr, "shutdown context must not be the already-canceled signal context")
+	require.Equal(t, 50*time.Millisecond, svc.waited)
+}
