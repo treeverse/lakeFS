@@ -22,10 +22,20 @@ jobs:
         pip install -r clients/python-wrapper/requirements.txt
         make python-wrapper-gen-docs
 
+    - name: Mint treeverse-ci-bot token
+      id: app-token
+      uses: actions/create-github-app-token@v3
+      with:
+        client-id: ${{ vars.TREEVERSE_CI_BOT_CLIENT_ID }}
+        private-key: ${{ secrets.TREEVERSE_CI_BOT_PRIVATE_KEY }}
+        owner: treeverse
+        repositories: docs-lakefs-sdk-python-wrapper
+        permission-contents: write
+
     - name: Publish to Docs Repository
       uses: dmnemec/copy_file_to_another_repo_action@v1.1.1
       env:
-        API_TOKEN_GITHUB: ${{ secrets.TREEVERSE_CI_TOKEN }}
+        API_TOKEN_GITHUB: ${{ steps.app-token.outputs.token }}
       with:
         source_file: clients/python-wrapper/_site/.
         destination_repo: treeverse/docs-lakefs-sdk-python-wrapper
