@@ -16,6 +16,7 @@ import (
 	"github.com/rs/xid"
 	"github.com/treeverse/lakefs/pkg/block"
 	"github.com/treeverse/lakefs/pkg/graveler"
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -163,6 +164,12 @@ func (m *GarbageCollectionManager) SaveRules(ctx context.Context, storageID grav
 	rulesBytes, err := proto.Marshal(rules)
 	if err != nil {
 		return err
+	}
+	if rules != nil && len(rulesBytes) == 0 {
+		// proto3 omits zero values, but GetRules reads an empty file as deleted rules.
+		// Write default_retention_days (field 1) explicitly to keep the file non-empty.
+		rulesBytes = protowire.AppendTag(rulesBytes, 1, protowire.VarintType)
+		rulesBytes = protowire.AppendVarint(rulesBytes, 0)
 	}
 	_, err = m.blockAdapter.Put(ctx, block.ObjectPointer{
 		StorageID:        string(storageID),
