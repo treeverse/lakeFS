@@ -111,3 +111,51 @@ func TestGarbageCollectionManager_SaveGarbageCollectionUncommitted(t *testing.T)
 		})
 	}
 }
+
+func TestGarbageCollectionManager_SaveAndGetRules(t *testing.T) {
+	t.Parallel()
+	ns := graveler.StorageNamespace("mem://test-namespace/my-repo")
+	previousRules := &graveler.GarbageCollectionRules{DefaultRetentionDays: 7}
+
+	tests := []struct {
+		name  string
+		rules *graveler.GarbageCollectionRules
+	}{
+		{
+			name:  "zero default without branches",
+			rules: &graveler.GarbageCollectionRules{BranchRetentionDays: map[string]int32{}},
+		},
+		{
+			name:  "zero default with branch",
+			rules: &graveler.GarbageCollectionRules{BranchRetentionDays: map[string]int32{"main": 3}},
+		},
+		{
+			name:  "non-zero default without branches",
+			rules: &graveler.GarbageCollectionRules{DefaultRetentionDays: 5},
+		},
+		{
+			name:  "nil deletes rules",
+			rules: nil,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := t.Context()
+			gc := retention.NewGarbageCollectionManager(mem.New(ctx), &testutil.RefsFake{}, "test_prefix")
+			require.NoError(t, gc.SaveRules(ctx, config.SingleBlockstoreID, ns, previousRules))
+			require.NoError(t, gc.SaveRules(ctx, config.SingleBlockstoreID, ns, tt.rules))
+
+			got, err := gc.GetRules(ctx, config.SingleBlockstoreID, ns)
+			if tt.rules == nil {
+				require.ErrorIs(t, err, graveler.ErrNotFound)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tt.rules.GetDefaultRetentionDays(), got.GetDefaultRetentionDays())
+			require.Len(t, got.GetBranchRetentionDays(), len(tt.rules.GetBranchRetentionDays()))
+			for branch, days := range tt.rules.GetBranchRetentionDays() {
+				require.Equal(t, days, got.GetBranchRetentionDays()[branch])
+			}
+		})
+	}
+}
